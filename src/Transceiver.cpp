@@ -1013,11 +1013,12 @@ void transceiver_config_t::apply() {
       else
         ELECHOUSE_cc1101.setGDO(this->TXPin, this->RXPin); // GDO0, GDO2
       Serial.printf("Setting SPI Pins SCK:%u MISO:%u MOSI:%u CSN:%u\n", this->SCKPin, this->MISOPin, this->MOSIPin, this->CSNPin);
+      ELECHOUSE_cc1101.setSpiPin(this->SCKPin, this->MISOPin, this->MOSIPin, this->CSNPin);
       // The driver opens the SPI bus once, on the first pins it is given. Reopen it here
-      // so that pins changed on the settings page work without a reboot.
+      // so that pins changed on the settings page work without a reboot. This has to come
+      // after setSpiPin(): its pinMode() on MISO takes the pin away from an open bus.
       SPI.end();
       SPI.begin(this->SCKPin, this->MISOPin, this->MOSIPin, -1);
-      ELECHOUSE_cc1101.setSpiPin(this->SCKPin, this->MISOPin, this->MOSIPin, this->CSNPin);
       Serial.println("Radio Pins Configured!");
       ELECHOUSE_cc1101.Init();
       ELECHOUSE_cc1101.setCCMode(0);                            // set config for internal transmission mode.
