@@ -17,7 +17,7 @@
 #include "GitOTA.h"
 #include "VersionParse.h"
 #include "Rollback.h"
-#include "Network.h"
+#include "SomfyNetwork.h"
 // LWIP internals for /netDiag: the TCP PCB lists, to watch for socket-pool
 // exhaustion (the wedge symptom: ping alive, every accept dead).
 #include "lwip/priv/tcp_priv.h"
@@ -29,7 +29,7 @@ extern SomfyShadeController somfy;
 extern Web webServer;
 extern MQTTClass mqtt;
 extern GitUpdater git;
-extern Network net;
+extern SomfyNetwork net;
 extern RfStats rfStats;
 
 // WEB_MAX_RESPONSE and the extern declarations for these live in Web.h.

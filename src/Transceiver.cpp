@@ -1,6 +1,7 @@
 #include <Preferences.h>
 #include <ELECHOUSE_CC1101_SRC_DRV.h>
 #include <SPI.h>
+#include <esp_chip_info.h>
 #include <WebServer.h>
 #include <esp_task_wdt.h>
 #include "Utils.h"

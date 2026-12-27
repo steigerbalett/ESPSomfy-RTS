@@ -5,7 +5,7 @@
 #include "Somfy.h"
 #include "WResp.h"
 #include "Web.h"
-#include "Network.h"
+#include "SomfyNetwork.h"
 #include "GitOTA.h"
 #include <esp_system.h>
 
@@ -16,7 +16,7 @@
 extern ConfigSettings settings;
 extern SomfyShadeController somfy;
 extern Web webServer;
-extern Network net;
+extern SomfyNetwork net;
 extern GitUpdater git;
 
 void Web::handleGetRepeaters(WebServer &server) {

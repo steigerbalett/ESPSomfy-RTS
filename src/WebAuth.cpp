@@ -7,7 +7,7 @@
 #include "Somfy.h"
 #include "WResp.h"
 #include "Web.h"
-#include "Network.h"
+#include "SomfyNetwork.h"
 
 // Authentication, CSRF / DNS-rebinding protection, API tokens, login flow and
 // language endpoints, split out of Web.cpp.  Declarations stay in Web.h; the
@@ -15,7 +15,7 @@
 
 extern ConfigSettings settings;
 extern Web webServer;
-extern Network net;
+extern SomfyNetwork net;
 
 void Web::handleDeserializationError(WebServer &server, DeserializationError &err) {
     switch (err.code()) {

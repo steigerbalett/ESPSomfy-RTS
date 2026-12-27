@@ -3,7 +3,7 @@
 #include <LittleFS.h>
 #include <esp_task_wdt.h>
 #include "ConfigSettings.h"
-#include "Network.h"
+#include "SomfyNetwork.h"
 #include "Web.h"
 #include "WebAsync.h"
 #include "Sockets.h"
@@ -19,7 +19,7 @@
 ConfigSettings settings;
 Web webServer;
 SocketEmitter sockEmit;
-Network net;
+SomfyNetwork net;
 rebootDelay_t rebootDelay;
 SomfyShadeController somfy;
 RfStats rfStats;
@@ -73,7 +73,14 @@ void setup() {
     somfy.begin();
     rfStats.begin();
   }
-  esp_task_wdt_init(15, true); //enable panic so ESP32 restarts
+  // Reset (panic) when loop() hangs for 15 s. The core may have started the task
+  // watchdog already; init() then fails and the settings are applied to the running one.
+  const esp_task_wdt_config_t wdtConfig = {
+    .timeout_ms = 15000,
+    .idle_core_mask = 0, // the idle tasks are not watched
+    .trigger_panic = true,
+  };
+  if(esp_task_wdt_init(&wdtConfig) == ESP_ERR_INVALID_STATE) esp_task_wdt_reconfigure(&wdtConfig);
   esp_task_wdt_add(NULL); //add current thread to WDT watch
 
 }

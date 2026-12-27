@@ -17,7 +17,7 @@
 #include "Rollback.h"
 #include "SSDP.h"
 #include "ConfigFile.h"
-#include "Network.h"
+#include "SomfyNetwork.h"
 #include "WebAsync.h"
 
 extern ConfigSettings settings;
@@ -26,7 +26,7 @@ extern Web webServer;
 extern MQTTClass mqtt;
 extern SSDPClass SSDP;
 extern rebootDelay_t rebootDelay;
-extern Network net;
+extern SomfyNetwork net;
 
 // Upload gate. The async_tcp task interleaves the chunks of concurrent uploads
 // freely, so a single flag reset by every first chunk let one connection write
