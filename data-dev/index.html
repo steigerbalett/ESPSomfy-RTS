@@ -16,18 +16,18 @@
       if(l)document.documentElement.lang=l;
     })();
     </script>
-    <link rel="stylesheet" href="base.css?v=4.4.0-beta.3">
-    <link rel="stylesheet" href="main.css?v=4.4.0-beta.3">
-    <link rel="stylesheet" href="overlays.css?v=4.4.0-beta.3">
+    <link rel="stylesheet" href="base.css?v=4.4.0-beta.4">
+    <link rel="stylesheet" href="main.css?v=4.4.0-beta.4">
+    <link rel="stylesheet" href="overlays.css?v=4.4.0-beta.4">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
     <!-- Ordered app chunks: the build concatenates them into the single index.js
          the firmware serves; opening this file straight from disk loads them all. -->
-    <script src="js/00-core.js?v=4.4.0-beta.3"></script>
-    <script src="js/10-shell.js?v=4.4.0-beta.3"></script>
-    <script src="js/20-settings.js?v=4.4.0-beta.3"></script>
-    <script src="js/30-somfy.js?v=4.4.0-beta.3"></script>
-    <script src="js/40-diag.js?v=4.4.0-beta.3"></script>
+    <script src="js/00-core.js?v=4.4.0-beta.4"></script>
+    <script src="js/10-shell.js?v=4.4.0-beta.4"></script>
+    <script src="js/20-settings.js?v=4.4.0-beta.4"></script>
+    <script src="js/30-somfy.js?v=4.4.0-beta.4"></script>
+    <script src="js/40-diag.js?v=4.4.0-beta.4"></script>
 </head>
 <body data-auth="false">
     <a class="skip-link" href="#divContainer" tr="NAV_SKIP">Aller au contenu</a>
@@ -1857,6 +1857,14 @@
                             </label>
                         </div>
 <div class="unibloc">
+                            <label class="uniRow" onclick="window.open('https://github.com/steigerbalett/ESPSomfy-RTS', '_blank')">
+                                <div class="uniText">
+                                    <div class="uniLabel" tr="FW_CREDITS_FORK"></div>
+                                    <div class="uniStatus" tr="FW_CREDITS_FORK_DESC"></div>
+                                </div>
+                                <span>steigerbalett</span>
+                            </label>
+                            <hr>
                             <label class="uniRow" onclick="window.open('https://github.com/Pulpyyyy', '_blank')">
                                 <div class="uniText">
                                     <div class="uniLabel" tr="FW_CREDITS_MAIN"></div>

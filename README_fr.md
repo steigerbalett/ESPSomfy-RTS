@@ -1,4 +1,4 @@
-[![GitHub Release](https://img.shields.io/github/release/Pulpyyyy/ESPSomfy-RTS.svg?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases) [![GitHub Activity](https://img.shields.io/github/last-commit/Pulpyyyy/ESPSomfy-RTS?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/commits/main) [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange?style=for-the-badge&logo=platformio&logoColor=white)](https://platformio.org) [![License](https://img.shields.io/github/license/Pulpyyyy/ESPSomfy-RTS.svg?style=for-the-badge)](LICENSE) [![Project Maintenance](https://img.shields.io/badge/maintainer-Pulpyyyy-blue.svg?style=for-the-badge)](https://github.com/Pulpyyyy)
+[![GitHub Release](https://img.shields.io/github/release/Pulpyyyy/ESPSomfy-RTS.svg?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases) [![GitHub Activity](https://img.shields.io/github/last-commit/Pulpyyyy/ESPSomfy-RTS?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/commits/main) [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange?style=for-the-badge&logo=platformio&logoColor=white)](https://platformio.org) [![License](https://img.shields.io/github/license/steigerbalett/ESPSomfy-RTS.svg?style=for-the-badge)](LICENSE) [![Project Maintenance](https://img.shields.io/badge/maintainer-Pulpyyyy-blue.svg?style=for-the-badge)](https://github.com/Pulpyyyy)
 
 # ESPSomfy-RTS
 
@@ -85,3 +85,7 @@ Détails dans [Diagnostic et dépannage](https://github.com/Pulpyyyy/ESPSomfy-RT
 ESPSomfy-RTS a été créé par [rstrouse](https://github.com/rstrouse). Ce projet est parti du [fork de xkain](https://github.com/xkain/ESPSomfy-RTS).
 
 Merci à [y-streibel-uiris](https://github.com/y-streibel-uiris) pour la prise en charge du WebSocket HTTPS.
+
+## Licence
+
+Ce fork est placé sous la [GNU AGPL-3.0](LICENSE) ou ultérieure, à partir de la v4.4.0-beta.4 : qui diffuse une version modifiée doit en publier le code source et conserver les auteurs nommés dans [NOTICE](NOTICE). Le code d'origine et les versions antérieures restent disponibles sous l'[Unlicense](LICENSE.Unlicense).

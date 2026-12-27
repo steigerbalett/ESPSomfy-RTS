@@ -1,0 +1,31 @@
+ESPSomfy-RTS, fork by steigerbalett
+https://github.com/steigerbalett/ESPSomfy-RTS
+
+Copyright (C) 2026 steigerbalett, for the changes made in this fork.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. It comes without any warranty. The full text is in LICENSE.
+
+Where the code comes from
+-------------------------
+This fork builds on work that its authors released into the public domain. That
+work stays in the public domain; its terms are kept in LICENSE.Unlicense.
+
+  Robert Strouse (rstrouse)  original ESPSomfy-RTS
+  xkain                      fork of rstrouse's project, up to v2.5.6
+  Pulpyyyy                   fork of xkain's project, up to v4.3.1
+
+Versions of this fork up to and including v4.4.0-beta.3 were published under the
+Unlicense and stay available under it. The AGPL applies from v4.4.0-beta.4 on.
+
+Additional term under section 7(b) of the AGPL
+----------------------------------------------
+This term covers the material that steigerbalett added. Whoever conveys this
+program, or a work based on it, must keep these author attributions in this file
+and, if the work has a user interface, in its credits:
+
+  steigerbalett, Pulpyyyy, xkain and Robert Strouse (rstrouse)
+
+Further authors may be added next to them.

@@ -99,6 +99,8 @@
     "FW_CREDITS_BUG_DESC": "Reportar un error o fallo funcional",
     "FW_CREDITS_BUG_TOOLTIP_0": "Sé responsable: no abras un ticket para preguntas de configuración o asistencia personal. La documentación está hecha para eso, por favor consúltala.",
     "FW_CREDITS_BUG_TOOLTIP_1": "Reporta únicamente errores reales relacionados con el firmware.",
+    "FW_CREDITS_FORK": "Este fork, código fuente y licencia",
+    "FW_CREDITS_FORK_DESC": "© 2026 steigerbalett, GNU AGPL-3.0, sin garantía",
     "FW_CREDITS_MAIN": "Autor del proyecto",
     "FW_CREDITS_MAIN_DESC": "Desarrollo de la nueva interfaz",
     "FW_BACKUP": "Copia de seguridad",

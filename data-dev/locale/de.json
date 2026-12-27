@@ -99,6 +99,8 @@
     "FW_CREDITS_BUG_DESC": "Einen Fehler oder eine Fehlfunktion melden",
     "FW_CREDITS_BUG_TOOLTIP_0": "Bitte handeln Sie eigenverantwortlich öffnen Sie kein Ticket für Konfigurationsfragen oder persönliche Unterstützung. Die Dokumentation ist dafür da, bitte lesen Sie diese.",
     "FW_CREDITS_BUG_TOOLTIP_1": "Melden Sie nur echte Fehler, die die Firmware betreffen.",
+    "FW_CREDITS_FORK": "Dieser Fork, Quellcode und Lizenz",
+    "FW_CREDITS_FORK_DESC": "© 2026 steigerbalett, GNU AGPL-3.0, ohne Gewährleistung",
     "FW_CREDITS_MAIN": "Projektautor",
     "FW_CREDITS_MAIN_DESC": "Entwicklung der neuen Benutzeroberfläche",
     "FW_BACKUP": "Sichern",
