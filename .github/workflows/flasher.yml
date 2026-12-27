@@ -2,8 +2,9 @@ name: Flasher page (GitHub Pages)
 
 # Publishes the browser flasher: the static page from flasher/ plus the
 # onboard images and ESP Web Tools manifests generated from the latest
-# release. Release assets have no CORS headers, so the binaries must be
-# served from the Pages origin itself.
+# release, or from the newest pre-release while there is no full one. Release
+# assets have no CORS headers, so the binaries must be served from the Pages
+# origin itself.
 # Waits for the build rather than listening to the same release event: both
 # used to start together on `release: published`, and this one lost the race,
 # finding no assets to download because the build had not uploaded them yet.
@@ -45,7 +46,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p site/bin
-          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          # The latest full release. While there are only pre-releases, GitHub has
+          # no "latest" one: take the newest of them.
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 \
+            --json tagName,isLatest --jq '(map(select(.isLatest)) + .)[0].tagName // empty')
+          if [ -z "$tag" ]; then
+            echo "::error::This repository has no published release to build the page from"
+            exit 1
+          fi
+          echo "Release: $tag"
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
             --pattern 'SomfyController.onboard.*.zip' --dir site/bin
