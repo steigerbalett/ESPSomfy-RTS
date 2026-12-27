@@ -264,7 +264,7 @@ class SomfyShade : public SomfyRemote {
     float stepDownTarget(uint32_t msStep);
     void checkMovement();
     void processFrame(somfy_frame_t &frame, bool internal = false);
-    void processInternalCommand(somfy_commands cmd, uint8_t repeat = 1);
+    void processInternalCommand(somfy_commands cmd, uint8_t repeat = 1, uint8_t stepCount = 1);
     void setTiltMovement(int8_t dir);
     void setMovement(int8_t dir);
     void setTarget(float target);
@@ -359,6 +359,8 @@ class SomfyGroup : public SomfyRemote {
     void sendCommand(somfy_commands cmd);
     void sendCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepSize = 0);
     int8_t p_direction(int8_t dir);
+    // Without it a name converts to bool and goes out as "true".
+    bool publish(const char *topic, const char *val, bool retain = false);
     bool publish(const char *topic, uint8_t val, bool retain = false);
     bool publish(const char *topic, int8_t val, bool retain = false);
     bool publish(const char *topic, uint32_t val, bool retain = false);

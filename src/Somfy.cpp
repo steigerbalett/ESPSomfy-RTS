@@ -993,7 +993,7 @@ void SomfyShade::processFrame(somfy_frame_t &frame, bool internal) {
   //if(dir == 0 && this->tiltType == tilt_types::tiltmotor && this->tiltDirection != 0) this->setTiltMovement(0);
   this->setMovement(dir);
 }
-void SomfyShade::processInternalCommand(somfy_commands cmd, uint8_t repeat) {
+void SomfyShade::processInternalCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepCount) {
   // The reason why we are processing all frames here is so
   // any linked remotes that may happen to be on the same ESPSomfy RTS
   // device can trigger the appropriate actions.
@@ -1003,6 +1003,8 @@ void SomfyShade::processInternalCommand(somfy_commands cmd, uint8_t repeat) {
   this->settingPos = this->settingMyPos = false;
   const uint32_t curTime = millis();
   int8_t dir = 0;
+  // Travel time of a step command, which can carry several steps; 0 means one.
+  const uint32_t stepMs = (uint32_t)this->stepSize * (stepCount == 0 ? 1 : stepCount);
   this->moveStart = this->tiltStart = curTime;
   // The group's frame was just queued: move when it goes out (see txHold()).
   this->txWaitJob = somfy.transceiver.lastQueuedJob;
@@ -1084,22 +1086,22 @@ void SomfyShade::processInternalCommand(somfy_commands cmd, uint8_t repeat) {
           // Set the tilt position.  This should stop the lift movement.
           this->p_target(this->currentPos);
           if(this->tiltTime == 0) return; // Avoid divide by 0.
-          this->p_tiltTarget(max(0.0f, this->currentTiltPos - (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(this->stepSize))))));
+          this->p_tiltTarget(max(0.0f, this->currentTiltPos - (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(stepMs))))));
         }
         else {
           // We only have the lift to move.
           if(this->upTime == 0) return; // Avoid divide by 0.
           this->p_tiltTarget(this->currentTiltPos);
-          this->p_target(max(0.0f, this->currentPos - (100.0f/(static_cast<float>(this->upTime/static_cast<float>(this->stepSize))))));
+          this->p_target(max(0.0f, this->currentPos - (100.0f/(static_cast<float>(this->upTime/static_cast<float>(stepMs))))));
         }
       }
       else if(this->tiltType == tilt_types::tiltonly) {
         if(this->tiltTime == 0 || this->currentTiltPos <= 0.0f) return;
-        this->p_tiltTarget(max(0.0f, this->currentTiltPos - (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(this->stepSize))))));
+        this->p_tiltTarget(max(0.0f, this->currentTiltPos - (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(stepMs))))));
       }
       else if(this->currentPos > 0.0f) {
         if(this->upTime == 0) return;
-        this->p_target(this->stepUpTarget(this->stepSize));
+        this->p_target(this->stepUpTarget(stepMs));
       }
       break;
     case somfy_commands::StepDown:
@@ -1120,22 +1122,22 @@ void SomfyShade::processInternalCommand(somfy_commands cmd, uint8_t repeat) {
           // Set the tilt position.  This should stop the lift movement.
           this->p_target(this->currentPos);
           if(this->tiltTime == 0) return; // Avoid divide by 0.
-          this->p_tiltTarget(min(100.0f, this->currentTiltPos + (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(this->stepSize))))));
+          this->p_tiltTarget(min(100.0f, this->currentTiltPos + (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(stepMs))))));
         }
         else {
           // We only have the lift to move.
           if(this->downTime == 0) return; // Avoid divide by 0.
           this->p_tiltTarget(this->currentTiltPos);
-          this->p_target(min(100.0f, this->currentPos + (100.0f/(static_cast<float>(this->downTime/static_cast<float>(this->stepSize))))));
+          this->p_target(min(100.0f, this->currentPos + (100.0f/(static_cast<float>(this->downTime/static_cast<float>(stepMs))))));
         }
       }
       else if(this->tiltType == tilt_types::tiltonly) {
         if(this->tiltTime == 0 || this->stepSize == 0 || this->currentTiltPos >= 100.0f) return;
-        this->p_tiltTarget(min(100.0f, this->currentTiltPos + (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(this->stepSize))))));
+        this->p_tiltTarget(min(100.0f, this->currentTiltPos + (100.0f/(static_cast<float>(this->tiltTime/static_cast<float>(stepMs))))));
       }
       else if(this->currentPos < 100.0f) {
         if(this->downTime == 0 || this->stepSize == 0) return;
-        this->p_target(this->stepDownTarget(this->stepSize));
+        this->p_target(this->stepDownTarget(stepMs));
       }
       break;
     case somfy_commands::Flag:

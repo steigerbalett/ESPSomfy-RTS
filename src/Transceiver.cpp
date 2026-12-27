@@ -745,15 +745,31 @@ bool Transceiver::end() {
     this->disableReceive();
     return true;
 }
+// Checks the pins the radio would end up with, those not in the request included. A
+// radio that stays off drives none of them, so its settings can always be saved.
+int8_t transceiver_config_t::validateJSON(JsonObject& obj) {
+    if(!(obj["enabled"].isNull() ? this->enabled : obj["enabled"].as<bool>())) return 0;
+    auto pin = [&obj](const char *key, int current) { return obj[key].isNull() ? current : obj[key].as<int>(); };
+    const int tx = pin("TXPin", this->TXPin);
+    // sendFrame() drives TX through GPIO_OUT_W1TS_REG, which only holds GPIO 0 to 31.
+    if(tx > 31 || !usableOutputPin(tx)) return -14;
+    if(!usableOutputPin(pin("SCKPin", this->SCKPin))) return -14;
+    if(!usableOutputPin(pin("MOSIPin", this->MOSIPin))) return -14;
+    if(!usableOutputPin(pin("CSNPin", this->CSNPin))) return -14;
+    if(!usableInputPin(pin("MISOPin", this->MISOPin))) return -14;
+    if(!usableInputPin(pin("RXPin", this->RXPin))) return -14;
+    return 0;
+}
 void transceiver_config_t::fromJSON(JsonObject& obj) {
     //Serial.print("Deserialize Radio JSON ");
-    if(obj.containsKey("type")) this->type = obj["type"];
-    if(obj.containsKey("CSNPin")) this->CSNPin = obj["CSNPin"];
-    if(obj.containsKey("MISOPin")) this->MISOPin = obj["MISOPin"];
-    if(obj.containsKey("MOSIPin")) this->MOSIPin = obj["MOSIPin"];
-    if(obj.containsKey("RXPin")) this->RXPin = obj["RXPin"];
-    if(obj.containsKey("SCKPin")) this->SCKPin = obj["SCKPin"];
-    if(obj.containsKey("TXPin")) this->TXPin = obj["TXPin"];
+    // isNull() rather than containsKey(): a key holding null is present, and null reads as 0.
+    if(!obj["type"].isNull()) this->type = obj["type"];
+    if(!obj["CSNPin"].isNull()) this->CSNPin = obj["CSNPin"];
+    if(!obj["MISOPin"].isNull()) this->MISOPin = obj["MISOPin"];
+    if(!obj["MOSIPin"].isNull()) this->MOSIPin = obj["MOSIPin"];
+    if(!obj["RXPin"].isNull()) this->RXPin = obj["RXPin"];
+    if(!obj["SCKPin"].isNull()) this->SCKPin = obj["SCKPin"];
+    if(!obj["TXPin"].isNull()) this->TXPin = obj["TXPin"];
     // Clamp to the CC1101's documented ranges. radioBoardType selects a host board pinout
     // (D1 mini, WT32-ETH01, Olimex PoE, XIAO-C3, ...), not a different transceiver: the
     // CC1101 driver is the only one linked in, and these limits come from the chip, so
@@ -761,13 +777,13 @@ void transceiver_config_t::fromJSON(JsonObject& obj) {
     // beyond the 433 MHz range the UI slider offers, so no reachable setting is rejected.
     // Values are persisted and later formatted into a fixed-size buffer, so an unchecked
     // float from /saveRadio both programmed the radio with nonsense and overflowed it.
-    if(obj.containsKey("rxBandwidth")) this->rxBandwidth = constrain((float)obj["rxBandwidth"], 58.03f, 812.50f);
-    if(obj.containsKey("frequency")) this->frequency = constrain((float)obj["frequency"], 300.0f, 928.0f);
-    if(obj.containsKey("deviation")) this->deviation = constrain((float)obj["deviation"], 1.58f, 380.85f);
-    if(obj.containsKey("enabled")) this->enabled = obj["enabled"];
-    if(obj.containsKey("txPower")) this->txPower = obj["txPower"];
-    if(obj.containsKey("proto")) this->proto = static_cast<radio_proto>(obj["proto"].as<uint8_t>());
-    if(obj.containsKey("radioBoardType")) this->radioBoardType = obj["radioBoardType"];
+    if(!obj["rxBandwidth"].isNull()) this->rxBandwidth = constrain((float)obj["rxBandwidth"], 58.03f, 812.50f);
+    if(!obj["frequency"].isNull()) this->frequency = constrain((float)obj["frequency"], 300.0f, 928.0f);
+    if(!obj["deviation"].isNull()) this->deviation = constrain((float)obj["deviation"], 1.58f, 380.85f);
+    if(!obj["enabled"].isNull()) this->enabled = obj["enabled"];
+    if(!obj["txPower"].isNull()) this->txPower = obj["txPower"];
+    if(!obj["proto"].isNull()) this->proto = static_cast<radio_proto>(obj["proto"].as<uint8_t>());
+    if(!obj["radioBoardType"].isNull()) this->radioBoardType = obj["radioBoardType"];
     /*
     if (obj.containsKey("internalCCMode")) this->internalCCMode = obj["internalCCMode"];
     if (obj.containsKey("modulationMode")) this->modulationMode = obj["modulationMode"];
@@ -1342,6 +1358,9 @@ static uint32_t enqueueJob(Transceiver *radio, radio_job_t &job) {
   }
 }
 uint32_t Transceiver::queueCommand(somfy_frame_t &frame, uint8_t repeats) {
+  // An 80-bit remote always sends at least one repeat. Without it a motor can take a
+  // step for a held button and travel to its end limit.
+  if(frame.bitLength == 80 && repeats == 0) frame.repeats = repeats = 1;
   radio_job_t job;
   job.kind = radio_job_kind_t::command;
   job.remoteAddress = frame.remoteAddress;

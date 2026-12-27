@@ -244,6 +244,7 @@ struct transceiver_config_t {
     bool appendStatus = false;        // Appends the RSSI and LQI values to the TX packed as well as the CRC.
  */
     void fromJSON(JsonObject& obj);
+    int8_t validateJSON(JsonObject& obj);
     //void toJSON(JsonObject& obj);
     void toJSON(JsonResponse& json);
     void save();

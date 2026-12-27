@@ -796,6 +796,7 @@
     "ERR_PIN_ETHERNET": "Pin setting in use for Ethernet Adapter. Output pins cannot be re-used.",
     "ERR_PIN_MOTOR": "Pin setting in use on another motor. Output pins cannot be re-used.",
     "ERR_ADDRESS_IN_USE": "This radio address is already used by another device or group. Each one needs its own, or they would answer the same commands.",
+    "ERR_PIN_UNUSABLE": "One of the selected GPIOs cannot be used: it belongs to the flash memory or PSRAM of the board, or is input only. The TX pin of the radio must be GPIO 0 to 31.",
     "ERR_GIT_FLASH_WRITE": "Git Update: Flash write failed.",
     "ERR_GIT_FLASH_ERASE": "Git Update: Flash erase failed.",
     "ERR_GIT_FLASH_READ": "Git Update: Flash read failed.",

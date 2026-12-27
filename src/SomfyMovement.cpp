@@ -774,7 +774,7 @@ void SomfyGroup::sendCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepSiz
     if(this->linkedShades[i] != 0) {
       SomfyShade *shade = somfy.getShadeById(this->linkedShades[i]);
       if(shade) {
-        shade->processInternalCommand(cmd, repeat);
+        shade->processInternalCommand(cmd, repeat, stepSize);
         shade->emitCommand(cmd, "group", this->getRemoteAddress());
       }
     }

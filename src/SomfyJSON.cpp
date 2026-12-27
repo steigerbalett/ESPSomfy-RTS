@@ -71,6 +71,7 @@ int8_t SomfyShade::validateJSON(JsonObject &obj) {
       && proto == radio_proto::GP_Remote)) pins[0] = pins[2] = 255;
     else if(type == shade_types::drycontact2) pins[2] = 255;
     if(proto == radio_proto::GP_Relay) pins[2] = 255;
+    if(anyPinTaken(pins, [](uint8_t pin) { return !usableOutputPin(pin); })) return -14;
     if(somfy.transceiver.config.enabled && anyPinTaken(pins, [](uint8_t pin) { return somfy.transceiver.usesPin(pin); }))
       ret = -10;
     if((settings.connType == conn_types_t::ethernet || settings.connType == conn_types_t::ethernetpref)

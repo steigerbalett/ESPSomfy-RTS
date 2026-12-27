@@ -778,6 +778,14 @@ void Web::handleSaveRadio(WebRequest &req) {
 
   if (req.method() == HTTP_POST || req.method() == HTTP_PUT) {
     JsonObject obj = doc.as<JsonObject>();
+    JsonObject config = obj["config"];
+    const int8_t err = config.isNull() ? 0 : somfy.transceiver.config.validateJSON(config);
+    if(err != 0) {
+      char msg[64];
+      snprintf(msg, sizeof(msg), "{\"status\":\"DATA\",\"desc\":\"Data Error.\",\"code\":%d}", err);
+      req.send(400, _encoding_json, msg);
+      return;
+    }
     somfy.transceiver.fromJSON(obj);
     somfy.transceiver.save();
     // Roll the RF-stats epoch so KPIs accumulated under the old radio settings are

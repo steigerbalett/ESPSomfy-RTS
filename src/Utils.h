@@ -63,6 +63,10 @@ struct rebootDelay_t {
 #define USABLE_HEAP (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
 // True when `total` bytes are free with one block of at least `block`; logs why not.
 bool usableHeapFor(size_t total, size_t block);
+// Whether this chip can use a pin at all, leaving out those of its flash and PSRAM
+// (see GpioPins.h). Whether something else already uses it is up to the caller.
+bool usableOutputPin(int pin);
+bool usableInputPin(int pin);
 
 class Timestamp {
   char _timeBuffer[128];

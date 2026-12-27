@@ -796,6 +796,7 @@
     "ERR_PIN_ETHERNET": "Configuración de pin en uso para el adaptador Ethernet. Los pines de salida no pueden reutilizarse.",
     "ERR_PIN_MOTOR": "Configuración de pin en uso en otro motor. Los pines de salida no pueden reutilizarse.",
     "ERR_ADDRESS_IN_USE": "Esta dirección de radio ya la usa otro equipo o grupo. Cada uno necesita la suya, si no responderían a las mismas órdenes.",
+    "ERR_PIN_UNUSABLE": "Uno de los GPIO elegidos no se puede usar: pertenece a la memoria flash o a la PSRAM de la placa, o es solo de entrada. El pin TX de la radio debe ser del GPIO 0 al 31.",
     "ERR_GIT_FLASH_WRITE": "Actualización Git: Error de escritura en flash.",
     "ERR_GIT_FLASH_ERASE": "Actualización Git: Error de borrado en flash.",
     "ERR_GIT_FLASH_READ": "Actualización Git: Error de lectura en flash.",

@@ -1,7 +1,9 @@
 #include <Arduino.h>
 #include <time.h>
 #include <esp_heap_caps.h>
+#include <driver/gpio.h>
 #include "Utils.h"
+#include "GpioPins.h"
 
 bool usableHeapFor(size_t total, size_t block) {
   const size_t avail = heap_caps_get_free_size(USABLE_HEAP);
@@ -9,6 +11,27 @@ bool usableHeapFor(size_t total, size_t block) {
   if(avail >= total && largest >= block) return true;
   Serial.printf("Low memory: %u bytes usable, largest block %u\n", (unsigned)avail, (unsigned)largest);
   return false;
+}
+
+static bool isMemoryPin(int pin) {
+#if CONFIG_IDF_TARGET_ESP32
+  const gpio_chip_t chip = gpio_chip_t::esp32;
+#elif CONFIG_IDF_TARGET_ESP32S2
+  const gpio_chip_t chip = gpio_chip_t::s2;
+#elif CONFIG_IDF_TARGET_ESP32S3
+  const gpio_chip_t chip = gpio_chip_t::s3;
+#elif CONFIG_IDF_TARGET_ESP32C3
+  const gpio_chip_t chip = gpio_chip_t::c3;
+#else
+  const gpio_chip_t chip = gpio_chip_t::other;
+#endif
+  return pinHoldsMemory(chip, pin, psramFound());
+}
+bool usableOutputPin(int pin) {
+  return pin >= 0 && pin < GPIO_NUM_MAX && GPIO_IS_VALID_OUTPUT_GPIO(pin) && !isMemoryPin(pin);
+}
+bool usableInputPin(int pin) {
+  return pin >= 0 && pin < GPIO_NUM_MAX && GPIO_IS_VALID_GPIO(pin) && !isMemoryPin(pin);
 }
 
 /*********************************************************************
