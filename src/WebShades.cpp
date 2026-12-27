@@ -530,6 +530,13 @@ void Web::handleDiscovery(WebServer &server) {
     resp.addElem("free", ESP.getFreeHeap());
     resp.addElem("min", ESP.getMinFreeHeap());
     resp.addElem("total", ESP.getHeapSize());
+    // free, max and min count instruction RAM that no ordinary allocation can use.
+    // These two do not: what is really left, now and at the lowest point since boot.
+    resp.addElem("usable", (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    resp.addElem("usableMin", (uint32_t)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    // Smallest stack reserve of the loop task since boot (this handler runs in it).
+    // Close to 0 means that a "panic" reset by stack overflow is near.
+    resp.addElem("loopStack", (uint32_t)uxTaskGetStackHighWaterMark(NULL));
     resp.endObject();
     // Identity fields above stay open so discovery/config-flow can find the device;
     // the room/shade/group names below are private and only served once authenticated

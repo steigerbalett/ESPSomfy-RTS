@@ -49,7 +49,13 @@ void Web::beginSystemRoutes() {
       server.send(503, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"Busy: a shade is moving\"}"));
       return;
     }
-    GitRepo repo;
+    // An async handler may still be reading the shared list.
+    if(git.status != GIT_STATUS_READY) {
+      server.send(503, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"The board is checking for or installing an update: try again in a moment.\"}"));
+      return;
+    }
+    // Not a local: the list is too big for the loop stack, see GitUpdater::checkForUpdate().
+    GitRepo &repo = git.fetched;
     repo.getReleases();
     git.setCurrentRelease(repo);
     JsonResponse resp;

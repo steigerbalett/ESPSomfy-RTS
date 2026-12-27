@@ -1183,12 +1183,13 @@ void WebAsync::begin() {
     git.status = GIT_STATUS_CHECK;
     const int16_t err = git.fetchReleases();
     if(err == 0) git.setCurrentRelease(git.fetched);
-    git.status = GIT_STATUS_READY;
+    // READY is set once the shared list has been read: the daily check fills it too.
     if(err != 0) {
       // The code says why: an HTTP status from GitHub (403: rate limit) or a negative
       // client error (connection, TLS), with the largest free block for the latter.
       char body[128];
       snprintf(body, sizeof(body), "{\"status\":\"ERROR\",\"desc\":\"Error communicating with Github.\",\"code\":%d,\"tls\":%d,\"heapBefore\":%u}", err, git.fetched.tlsError, (unsigned)git.fetched.heapBefore);
+      git.status = GIT_STATUS_READY;
       request->send(502, "application/json", body);
       return;
     }
@@ -1196,6 +1197,7 @@ void WebAsync::begin() {
     resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
     resp.beginObject();
     git.fetched.toJSON(resp);
+    git.status = GIT_STATUS_READY;
     resp.endObject();
     resp.finish();
   });

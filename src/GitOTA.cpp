@@ -103,11 +103,29 @@ void GitRelease::toJSON(JsonResponse &json) {
   json.endObject();
 }
 #define ERR_CLIENT_OFFSET -50
+#define ERR_LOW_MEMORY -48
+
+// Memory a TLS connection to GitHub needs. mbedTLS alone holds 50 KB at its peak, in
+// blocks of up to 16.7 KB (measured); the rest is left to the web server, the sockets
+// and MQTT, whose failed allocations abort the board (reset reason "panic").
+#define GIT_TLS_MIN_HEAP 60000
+#define GIT_TLS_MIN_BLOCK 17000
+// ESP.getFreeHeap() and ESP.getMaxAllocHeap() also count some 40 KB of instruction RAM
+// that no ordinary allocation can use: ask for byte-addressable memory instead.
+#define USABLE_HEAP (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+static bool _heapAllowsTLS() {
+  const size_t avail = heap_caps_get_free_size(USABLE_HEAP);
+  const size_t block = heap_caps_get_largest_free_block(USABLE_HEAP);
+  if(avail >= GIT_TLS_MIN_HEAP && block >= GIT_TLS_MIN_BLOCK) return true;
+  Serial.printf("GitHub request postponed: %u bytes usable, largest block %u\n", (unsigned)avail, (unsigned)block);
+  return false;
+}
 
 int16_t GitRepo::getReleases(uint8_t num) {
   if(!_clockIsSet()) return ERR_CLIENT_OFFSET;
   this->tlsError = 0;
-  this->heapBefore = ESP.getMaxAllocHeap();
+  this->heapBefore = heap_caps_get_largest_free_block(USABLE_HEAP);
+  if(!_heapAllowsTLS()) return ERR_LOW_MEMORY;
   WiFiClientSecure sclient;
   sclient.setCACert(githubTlsRoots());
   sclient.setHandshakeTimeout(10); // Chain verification makes the handshake longer.
@@ -416,13 +434,21 @@ void GitUpdater::runBootUpdate() {
 }
 void GitUpdater::checkForUpdate() {
   if(this->status != 0) return; // If we are already checking.
+  if(!_heapAllowsTLS()) {
+    this->lastCheck = millis() - 86400000UL + 3600000UL; // Again in an hour.
+    return;
+  }
   Serial.println("Check github for updates...");
 
   this->status = GIT_STATUS_CHECK;
   settings.printAvailHeap();
   this->lastCheck = millis();
   if(this->checkInternet() == 0) {
-    GitRepo repo;
+    // The list is 1.3 KB and the TLS handshake below it is the deepest call chain of
+    // loop(): with the list on the stack, the check came within a few hundred bytes
+    // of the end of the loop task's stack. The shared list is ours while status says
+    // that a check is running, and fetchReleases() is only served by this same task.
+    GitRepo &repo = this->fetched;
     this->updateAvailable = false;
     // Enough releases to reach the latest stable one behind a run of pre-releases.
     this->error = repo.getReleases(GIT_MAX_RELEASES);

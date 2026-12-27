@@ -415,9 +415,12 @@ void Web::handleDownloadFirmware(WebServer &server) {
     server.send(200, _encoding_json, body);
     return;
   }
-  GitRepo repo;
+  // An async handler may still be reading the shared list.
+  if(git.status != GIT_STATUS_READY) { server.send(503, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"The board is checking for or installing an update: try again in a moment.\"}")); return; }
+  // Not a local: the list is too big for the loop stack, see GitUpdater::checkForUpdate().
+  GitRepo &repo = git.fetched;
   GitRelease *rel = nullptr;
-  int8_t err = repo.getReleases();
+  int16_t err = repo.getReleases();
   Serial.println("downloadFirmware called...");
   if(err == 0) {
     if(server.hasArg("ver")) {
