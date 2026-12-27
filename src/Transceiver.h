@@ -76,7 +76,9 @@ struct somfy_rx_t {
     uint8_t previous_bit = 0;
     bool waiting_half_symbol;
     uint8_t payload[10];
-    unsigned int pulses[MAX_TIMINGS];
+    // Microseconds, cut at 65535: every pulse of a frame is far shorter, and the
+    // decoder judges the uncut duration. Half the RAM of the former 32-bit values.
+    uint16_t pulses[MAX_TIMINGS];
     volatile uint16_t pulseCount = 0;
     // Strongest RSSI the loop sampled while this frame was on the air (the ISR
     // cannot talk SPI). Reading it at decode time measured the silence after

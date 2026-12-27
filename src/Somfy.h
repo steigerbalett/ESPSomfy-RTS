@@ -151,9 +151,20 @@ class SomfyRemote {
     virtual void triggerGPIOs(somfy_frame_t &frame);
    
 };
-class SomfyLinkedRemote : public SomfyRemote {
+// A handheld remote paired to a shade: only its address and the last rolling code
+// heard from it. It never transmits, so it does not carry the frame, the GPIO state
+// and the virtual functions of a SomfyRemote: 224 of them cost 18 KB of RAM.
+class SomfyLinkedRemote {
+  protected:
+    uint32_t m_remoteAddress = 0;
   public:
-    SomfyLinkedRemote();    
+    uint16_t lastRollingCode = 0;
+    uint32_t getRemoteAddress() const { return this->m_remoteAddress; }
+    void setRemoteAddress(uint32_t address) { this->m_remoteAddress = address; }
+    void setRollingCode(uint16_t code);
+    // Reads the rolling code back from the NVS; `pref` is open on "ShadeCodes".
+    void loadRollingCode();
+    void toJSON(JsonResponse &json);
 };
 class SomfyShade : public SomfyRemote {
   protected:

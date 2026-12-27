@@ -601,5 +601,4 @@ bool SomfyShadeController::allIdle() {
   }
   return true;
 }
-SomfyLinkedRemote::SomfyLinkedRemote() {}
 

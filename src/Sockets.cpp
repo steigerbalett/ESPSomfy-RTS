@@ -77,7 +77,20 @@ void ClientSocketEvent::prepareMessage(const char *evt, JsonDocument &doc) {
 void SocketEmitter::startup() {
   
 }
+// A web page may open a WebSocket to any address, and no browser rule stops it:
+// a page from elsewhere could read every state change, and without a password the
+// remote codes of room 0. Browsers always name the page in Origin, right after
+// Host: apply the rule of the web server. Home Assistant sends no Origin.
+static bool validateSocketHeader(String name, String value) {
+  static String host; // of the handshake being read
+  value.trim();
+  if(name.equalsIgnoreCase("Host")) host = value;
+  else if(name.equalsIgnoreCase("Origin"))
+    return host.length() != 0 && webServer.originAllowed(host, value, String(), String());
+  return true;
+}
 void SocketEmitter::begin() {
+  sockServer.onValidateHttpHeader(validateSocketHeader, nullptr, 0);
   sockServer.begin();
   sockServer.enableHeartbeat(20000, 10000, 3);
   sockServer.onEvent(this->wsEvent);
@@ -189,9 +202,9 @@ void SocketEmitter::wsEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t
                 if(settings.Security.type != security_types::None) {
                   char expected[65];
                   memset(expected, 0x00, sizeof(expected));
-                  webServer.createAPIToken(sockServer.remoteIP(num), expected);
                   const char *sep = strchr((const char *)&payload[5], ':');
-                  allowed = sep != nullptr && Web::secureEquals(expected, sep + 1);
+                  allowed = webServer.createAPIToken(sockServer.remoteIP(num), expected)
+                    && sep != nullptr && Web::secureEquals(expected, sep + 1);
                 }
                 if(allowed) {
                   Serial.printf("Client %u joining room %u\n", num, roomNum);
@@ -206,7 +219,8 @@ void SocketEmitter::wsEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t
               if(roomNum < SOCK_MAX_ROOMS) sockEmit.rooms[roomNum].leave(num);
             }
             else {
-              Serial.printf("Socket [%u] text: %s\n", num, payload);
+              // Anyone may send up to 15 KB here: printing it all doubled that in RAM.
+              Serial.printf("Socket [%u] text: %.64s\n", num, (const char *)payload);
             }
             // send message to client
             // webSocket.sendTXT(num, "message here");

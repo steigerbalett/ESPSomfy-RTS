@@ -3,6 +3,9 @@ name: ESPSomfy-RTS Build
 on:
   push:
     branches: [main, "beta/**"]
+    # A pushed version tag builds the release assets and, if the release does
+    # not exist yet, creates it (pre-release when the tag carries a -suffix).
+    tags: ["v*"]
   pull_request:
   release:
     types: [published]
@@ -15,6 +18,14 @@ on:
         description: "Existing release tag whose assets should be rebuilt (e.g. v3.1.0)"
         required: true
         type: string
+
+# The tag to release, resolved once for every job. It is empty for a plain
+# branch push or a pull request, and that emptiness is what tells the steps
+# below to produce dev artifacts instead of release assets. Reading the tag
+# from this env var (not inlined into a run: script) keeps a crafted tag name
+# out of the shell.
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
   # =======================================================================
@@ -29,15 +40,15 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install PlatformIO
-        run: pip install platformio==6.1.19
+        run: pip install platformio==6.2.0
 
       - name: Run unit tests
         run: pio test -e native
@@ -48,6 +59,39 @@ jobs:
         run: python tools/check_locales.py
 
   # =======================================================================
+  # JOB 0b : Création de la release sur un push de tag
+  # Un GITHUB_TOKEN ne peut pas déclencher un autre workflow, donc la release
+  # est créée ici, dans le même run que le build, et non via l'événement
+  # release. Les jobs d'upload en dépendent pour que la release existe déjà.
+  # =======================================================================
+  create-release:
+    permissions:
+      contents: write
+    name: Create release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Create the GitHub release if it does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # A tag with a suffix (v4.4.0-beta.1) is a pre-release; a plain
+          # vX.Y.Z is a full release.
+          PRE=""
+          case "$RELEASE_TAG" in *-*) PRE="--prerelease";; esac
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; assets will be refreshed."
+          else
+            gh release create "$RELEASE_TAG" $PRE --generate-notes \
+              --title "$RELEASE_TAG" --target "$GITHUB_SHA" \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+
+  # =======================================================================
   # JOB 1 : Génération du LittleFS unique (Compiles pour Dev ET Release)
   # =======================================================================
   littlefs:
@@ -55,28 +99,33 @@ jobs:
       contents: write
     name: LittleFS Image
     runs-on: ubuntu-latest
+    # On a tag push, wait for the release to exist before uploading to it.
+    # create-release is skipped on every other event, which counts as success
+    # for needs, so this job still runs on branch pushes, PRs and releases.
+    needs: [create-release]
+    if: ${{ !failure() && !cancelled() }}
 
     steps:
       - name: Check out code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install PlatformIO
-        run: pip install platformio
+        run: pip install platformio==6.2.0
 
       # Sur une release, la version de l'UI est prise du tag (ex: v2.6.0)
       # pour rester synchrone avec le firmware et l'OTA GitHub.
       - name: Inject release version into UI
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: env.RELEASE_TAG != ''
         run: |
           set -eu
-          TAG="${{ github.event.release.tag_name || inputs.release_tag }}"
+          TAG="$RELEASE_TAG"
           echo "${TAG#v}" > data-dev/appversion
           # The interface shows the version the board reads from this file; nothing
           # in the scripts carries it any more.
@@ -109,7 +158,7 @@ jobs:
 
       # Sauvegarde temporaire du LittleFS pour le job suivant (firmwares)
       - name: Upload LittleFS Artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LittleFS
           path: SomfyController.littlefs.bin
@@ -117,10 +166,9 @@ jobs:
 
       # Upload du LittleFS UNIQUE sur la page de la Release
       - name: Upload LittleFS to Release
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" SomfyController.littlefs.bin --clobber --repo "$GITHUB_REPOSITORY"
 
   # =======================================================================
@@ -131,6 +179,7 @@ jobs:
       contents: write
     name: ${{ matrix.name }}
     needs: [littlefs]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -186,31 +235,31 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.release_tag || github.ref }}
 
       # Récupération du LittleFS généré au Job 1
       - name: Get LittleFS
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: LittleFS
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install PlatformIO and esptool
-        run: pip install platformio==6.1.19 esptool==5.3.1
+        run: pip install platformio==6.2.0 esptool==5.7.0
 
       # Sur une release, FW_VERSION est pris du tag pour que le firmware
       # publié s'identifie correctement (comparaison de versions de l'OTA).
       - name: Inject release version into firmware
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: env.RELEASE_TAG != ''
         run: |
           set -eu
-          TAG="${{ github.event.release.tag_name || inputs.release_tag }}"
+          TAG="$RELEASE_TAG"
           # A silent no-op here would publish a firmware still announcing the
           # previous FW_VERSION, which breaks the OTA version comparison.
           sed -i "s/#define FW_VERSION \"[^\"]*\"/#define FW_VERSION \"${TAG}\"/" src/ConfigSettings.h
@@ -251,10 +300,10 @@ jobs:
       - name: Compress onboard image
         run: zip -j .pio/build/${{ matrix.env }}/${{ matrix.obname }}.zip .pio/build/${{ matrix.env }}/SomfyController.onboard.bin
 
-      # CAS 1 : Si c'est un PUSH de dev
+      # CAS 1 : Si c'est un PUSH de dev (branche, pas un tag)
       - name: Upload ${{ matrix.name }} (Dev Artifact)
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && env.RELEASE_TAG == '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.name }}
           path: |
@@ -268,10 +317,9 @@ jobs:
       # gh upload names the asset after the file, so the firmware is copied
       # to its per-board asset name first.
       - name: Upload firmware and onboard image to Release
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           cp .pio/build/${{ matrix.env }}/firmware.bin "${{ matrix.fwname }}"
           gh release upload "$RELEASE_TAG" \

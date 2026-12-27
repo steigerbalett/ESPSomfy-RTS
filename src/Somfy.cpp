@@ -1333,6 +1333,23 @@ void SomfyRemote::repeatFrame(uint8_t repeat) {
   // One contiguous train continuing this press (Transceiver::queueContinuation()).
   somfy.transceiver.queueContinuation(this->lastFrame, repeat);
 }
+// NVS key of the rolling code of a radio address.
+static void rollingCodeKey(char (&key)[12], uint32_t address) { snprintf(key, sizeof(key), "_%lu", (unsigned long)address); }
+void SomfyLinkedRemote::loadRollingCode() {
+  if(this->m_remoteAddress == 0) return;
+  char key[12];
+  rollingCodeKey(key, this->m_remoteAddress);
+  this->lastRollingCode = pref.getUShort(key, 0);
+}
+void SomfyLinkedRemote::setRollingCode(uint16_t code) {
+  if(this->lastRollingCode == code) return;
+  char key[12];
+  rollingCodeKey(key, this->m_remoteAddress);
+  pref.begin("ShadeCodes");
+  pref.putUShort(key, code);
+  pref.end();
+  this->lastRollingCode = code;
+}
 uint16_t SomfyRemote::getNextRollingCode() {
   pref.begin("ShadeCodes");
   uint16_t code = pref.getUShort(this->m_remotePrefId, 0);

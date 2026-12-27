@@ -1,4 +1,5 @@
 #include <Preferences.h>
+#include <SPI.h>
 #include <ELECHOUSE_CC1101_SRC_DRV.h>
 #include <SPI.h>
 #include <esp_chip_info.h>
@@ -178,6 +179,9 @@ bool somfy_rx_queue_t::pop(somfy_rx_t *rx) {
 
 void Transceiver::sendFrame(byte *frame, uint8_t sync, uint8_t bitLength, bool interFrameGap) {
   if(!this->config.enabled) return;
+  // The length comes from the shade's settings, which a request can set to anything:
+  // a frame holds 80 bits, never read past it.
+  if(bitLength > 80) bitLength = 80;
   uint32_t pin = 1 << this->config.TXPin;
   if (sync == 2 || sync == 12) {  // Only with the first frame.  Repeats do not get a wakeup pulse.
     // All information online for the wakeup pulse appears to be incorrect.  While there is a wakeup
@@ -259,18 +263,19 @@ void RECEIVE_ATTR Transceiver::handleReceive() {
     const long time = micros();
     lastRxEdgeUs = time;
     const unsigned int duration = time - last_time;
+    const uint16_t pulse = duration > 0xFFFF ? 0xFFFF : duration;
     if (duration < bitMin) {
         // The incoming bit is < 448us so it is probably a glitch so blow it off.
         // We need to ignore this bit.
         // REMOVE THIS AFTER WE DETERMINE THAT THE out-of-bounds stuff isn't a problem.  If there are bits
         // from the previous frame then we will capture this data here.
-        if(somfy_rx.pulseCount < MAX_TIMINGS && somfy_rx.cpt_synchro_hw > 0) somfy_rx.pulses[somfy_rx.pulseCount++] = duration;
+        if(somfy_rx.pulseCount < MAX_TIMINGS && somfy_rx.cpt_synchro_hw > 0) somfy_rx.pulses[somfy_rx.pulseCount++] = pulse;
         return;
     }
     last_time = time;
     switch (somfy_rx.status) {
     case waiting_synchro:
-        if(somfy_rx.pulseCount < MAX_TIMINGS) somfy_rx.pulses[somfy_rx.pulseCount++] = duration;
+        if(somfy_rx.pulseCount < MAX_TIMINGS) somfy_rx.pulses[somfy_rx.pulseCount++] = pulse;
         if (duration > tempo_synchro_hw_min && duration < tempo_synchro_hw_max) {
             // We have found a hardware sync bit.  There should be at least 4 of these.
             ++somfy_rx.cpt_synchro_hw;
@@ -314,7 +319,7 @@ void RECEIVE_ATTR Transceiver::handleReceive() {
         }
         break;
     case receiving_data:
-        if(somfy_rx.pulseCount < MAX_TIMINGS) somfy_rx.pulses[somfy_rx.pulseCount++] = duration;
+        if(somfy_rx.pulseCount < MAX_TIMINGS) somfy_rx.pulses[somfy_rx.pulseCount++] = pulse;
         // We should be receiving data at this point.
         if (duration > tempo_symbol_min && duration < tempo_symbol_max && !somfy_rx.waiting_half_symbol) {
             somfy_rx.previous_bit = 1 - somfy_rx.previous_bit;
@@ -343,7 +348,7 @@ void RECEIVE_ATTR Transceiver::handleReceive() {
             somfy_rx.cpt_bits = 0;
             somfy_rx.bit_length = 56;
             somfy_rx.status = waiting_synchro;
-            somfy_rx.pulses[0] = duration;
+            somfy_rx.pulses[0] = pulse;
             somfy_rx.rssi = RX_RSSI_NONE;
             rxFrameSeq++;
         }
@@ -610,8 +615,8 @@ bool Transceiver::receive(somfy_rx_t *rx) {
     }
     return false;
 }
-// Every pulse is at most 10 digits and a comma; 512 bytes cover the other fields.
-static_assert(MAX_TIMINGS * 11 + 512 <= MAX_SOCK_RESPONSE, "remoteFrame no longer fits the socket buffer");
+// Every pulse is at most 5 digits and a comma; 512 bytes cover the other fields.
+static_assert(MAX_TIMINGS * 6 + 512 <= MAX_SOCK_RESPONSE, "remoteFrame no longer fits the socket buffer");
 void Transceiver::emitFrame(somfy_frame_t *frame, somfy_rx_t *rx) {
   if(sockEmit.activeClients(ROOM_EMIT_FRAME) > 0) {
     JsonSockEvent *json = sockEmit.beginEmit("remoteFrame");
@@ -1008,6 +1013,10 @@ void transceiver_config_t::apply() {
       else
         ELECHOUSE_cc1101.setGDO(this->TXPin, this->RXPin); // GDO0, GDO2
       Serial.printf("Setting SPI Pins SCK:%u MISO:%u MOSI:%u CSN:%u\n", this->SCKPin, this->MISOPin, this->MOSIPin, this->CSNPin);
+      // The driver opens the SPI bus once, on the first pins it is given. Reopen it here
+      // so that pins changed on the settings page work without a reboot.
+      SPI.end();
+      SPI.begin(this->SCKPin, this->MISOPin, this->MOSIPin, -1);
       ELECHOUSE_cc1101.setSpiPin(this->SCKPin, this->MISOPin, this->MOSIPin, this->CSNPin);
       Serial.println("Radio Pins Configured!");
       ELECHOUSE_cc1101.Init();

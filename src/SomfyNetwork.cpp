@@ -359,6 +359,24 @@ void SomfyNetwork::setConnected(conn_types_t connType) {
   this->emitSockets();
   this->needsBroadcast = true;
 }
+#if CONFIG_ETH_USE_ESP32_EMAC
+// The stored number is the one of the settings page and of core 2.x. Core 3.x put a
+// new entry in front of its list: passed on as it is, a LAN8720 became a "generic"
+// chip and a TLK110 a LAN8720, and the board lost its wired network at the update.
+static eth_phy_type_t phyTypeOf(uint8_t stored) {
+  switch(stored) {
+    case 1: return ETH_PHY_TLK110;
+    case 2: return ETH_PHY_RTL8201;
+    case 3: return ETH_PHY_DP83848;
+#if CONFIG_ETH_SPI_ETHERNET_DM9051
+    case 4: return ETH_PHY_DM9051;
+#endif
+    case 5: // "KZ8081" on the settings page
+    case 6: return ETH_PHY_KSZ8081;
+    default: return ETH_PHY_LAN8720;
+  }
+}
+#endif
 bool SomfyNetwork::connectWired() {
 #if CONFIG_ETH_USE_ESP32_EMAC
   if(ETH.linkUp()) {
@@ -398,7 +416,7 @@ bool SomfyNetwork::connectWired() {
     // Arduino-ESP32 3.x rewrote the ETH library for multiple interfaces and changed the
     // RMII begin() parameter order from 2.x's (phy_addr, power, mdc, mdio, type, clk_mode)
     // to (type, phy_addr, mdc, mdio, power, clk_mode). Same values, reordered.
-    if(!ETH.begin(settings.Ethernet.phyType, settings.Ethernet.phyAddress, settings.Ethernet.MDCPin, settings.Ethernet.MDIOPin, settings.Ethernet.PWRPin, settings.Ethernet.CLKMode)) {
+    if(!ETH.begin(phyTypeOf(settings.Ethernet.phyType), settings.Ethernet.phyAddress, settings.Ethernet.MDCPin, settings.Ethernet.MDIOPin, settings.Ethernet.PWRPin, settings.Ethernet.CLKMode)) {
       Serial.println("Ethernet Begin failed");
       this->ethStarted = false;
       if(settings.connType == conn_types_t::ethernetpref) {

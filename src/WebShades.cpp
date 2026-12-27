@@ -182,10 +182,16 @@ void Web::handleShadeCommand(WebServer& server) {
         return;
       }
       JsonObject obj = doc.as<JsonObject>();
-      if (!obj.containsKey("shadeId")) server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade id was supplied.\"}"));
+      if (!obj.containsKey("shadeId")) {
+        server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade id was supplied.\"}"));
+        return;
+      }
       this->parseCommandJson(obj, cmd);
     }
-    else server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade object supplied.\"}"));
+    else {
+      server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade object supplied.\"}"));
+      return;
+    }
     JsonResponse resp;
     resp.beginResponse(&server, g_content, sizeof(g_content));
     if (this->execShadeCommand(cmd, resp)) resp.endResponse();
@@ -258,7 +264,10 @@ void Web::handleGroupCommand(WebServer &server) {
       }
       this->parseCommandJson(obj, cmd);
     }
-    else server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No group object supplied.\"}"));
+    else {
+      server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No group object supplied.\"}"));
+      return;
+    }
     JsonResponse resp;
     resp.beginResponse(&server, g_content, sizeof(g_content));
     if (this->execGroupCommand(cmd, resp)) resp.endResponse();
@@ -287,10 +296,16 @@ void Web::handleTiltCommand(WebServer &server) {
         return;
       }
       JsonObject obj = doc.as<JsonObject>();
-      if (!obj.containsKey("shadeId")) server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade id was supplied.\"}"));
+      if (!obj.containsKey("shadeId")) {
+        server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade id was supplied.\"}"));
+        return;
+      }
       this->parseCommandJson(obj, cmd);
     }
-    else server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade object supplied.\"}"));
+    else {
+      server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade object supplied.\"}"));
+      return;
+    }
     JsonResponse resp;
     resp.beginResponse(&server, g_content, sizeof(g_content));
     if (this->execTiltCommand(cmd, resp)) resp.endResponse();
@@ -302,6 +317,7 @@ void Web::handleTiltCommand(WebServer &server) {
 void Web::handleRoom(WebServer &server) {
   webServer.sendCORSHeaders(server);
   if(server.method() == HTTP_OPTIONS) { server.send(200, "OK"); return; }
+  if(!this->ensureAuth(server, false)) return;
   HTTPMethod method = server.method();
   if (method == HTTP_GET) {
     if (server.hasArg("roomId")) {
@@ -365,6 +381,7 @@ void Web::handleRoom(WebServer &server) {
 void Web::handleShade(WebServer &server) {
   webServer.sendCORSHeaders(server);
   if(server.method() == HTTP_OPTIONS) { server.send(200, "OK"); return; }
+  if(!this->ensureAuth(server, false)) return;
   HTTPMethod method = server.method();
   if (method == HTTP_GET) {
     if (server.hasArg("shadeId")) {
@@ -428,6 +445,7 @@ void Web::handleShade(WebServer &server) {
 void Web::handleGroup(WebServer &server) {
   webServer.sendCORSHeaders(server);
   if(server.method() == HTTP_OPTIONS) { server.send(200, "OK"); return; }
+  if(!this->ensureAuth(server, false)) return;
   HTTPMethod method = server.method();
   if (method == HTTP_GET) {
     if (server.hasArg("groupId")) {

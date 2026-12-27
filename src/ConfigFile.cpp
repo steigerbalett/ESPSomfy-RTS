@@ -790,7 +790,7 @@ bool ShadeConfigFile::readNetRecord(restore_options_t &opts) {
       if(strncmp(settings.serverId, this->header.serverId, sizeof(settings.serverId)) == 0) {
         Serial.println("Restoring Ethernet adapter settings");
         settings.Ethernet.boardType = this->readUInt8(1);
-        settings.Ethernet.phyType = static_cast<eth_phy_type_t>(this->readUInt8(0));
+        settings.Ethernet.phyType = this->readUInt8(0);
         settings.Ethernet.CLKMode = static_cast<eth_clock_mode_t>(this->readUInt8(0));
         settings.Ethernet.phyAddress = this->readInt8(1);
         settings.Ethernet.PWRPin = this->readInt8(1);
@@ -977,7 +977,7 @@ bool ShadeConfigFile::readShadeRecord(SomfyShade *shade) {
   for(uint8_t j = 0; j < SOMFY_MAX_LINKED_REMOTES; j++) {
     SomfyLinkedRemote *rem = &shade->linkedRemotes[j];
     rem->setRemoteAddress(this->readUInt32(0));
-    if(rem->getRemoteAddress() != 0) rem->lastRollingCode = pref.getUShort(rem->getRemotePrefId(), 0);
+    rem->loadRollingCode();
     if(this->header.version < 5 && j == 4) break; // Prior to version 5 we only supported 5 linked remotes.
   }
   shade->lastRollingCode = this->readUInt16(0);
@@ -1213,7 +1213,7 @@ bool ShadeConfigFile::writeNetRecord() {
   this->writeVarString(settings.MQTT.rootTopic);
   this->writeVarString(settings.MQTT.discoTopic);
   this->writeUInt8(settings.Ethernet.boardType);
-  this->writeUInt8(static_cast<uint8_t>(settings.Ethernet.phyType));
+  this->writeUInt8(settings.Ethernet.phyType);
   this->writeUInt8(static_cast<uint8_t>(settings.Ethernet.CLKMode));
   this->writeInt8(settings.Ethernet.phyAddress);
   this->writeInt8(settings.Ethernet.PWRPin);

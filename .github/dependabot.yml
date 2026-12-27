@@ -1,0 +1,13 @@
+# Keep the CI dependencies current: the pinned GitHub Actions (by SHA) and the
+# Python build tools (PlatformIO, esptool). The firmware libraries live in
+# platformio.ini and are not covered by Dependabot's ecosystems.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"

@@ -65,7 +65,8 @@ bool Web::isAuthenticated(WebServer &server, bool cfg) {
     // Api key was supplied.
     char token[65];
     memset(token, 0x00, sizeof(token));
-    this->createAPIToken(server.client().remoteIP(), token);
+    // No token (out of memory): refuse, or an empty key would match the empty token.
+    if(!this->createAPIToken(server.client().remoteIP(), token)) return false;
     // Compare the tokens.
     if(!Web::secureEquals(token, server.header("apikey").c_str())) return false;
     server.sendHeader("apikey", token);
@@ -129,10 +130,14 @@ static bool csrfIsConfiguredHost(const String &h) {
 }
 // Pure predicate for the CSRF / DNS-rebinding check; sends nothing so it can be
 // called during an upload (UPLOAD_FILE_START) where no response may be emitted yet.
-// Home Assistant talks to the dedicated API port (apiServer) with token auth and
-// is not browser-driven, so the check is skipped there to avoid breaking it.
+// Home Assistant and scripts talk to the API port (apiServer) under whatever name
+// their configuration holds, so the check is skipped there for them. A browser is
+// told apart by the headers it always adds: skipping it for browsers too let any
+// web page the user opened drive the shades of a device without a password, through
+// DNS rebinding or a plain cross-site request.
 bool Web::isSameOrigin(WebServer &server) {
-  if(&server == &apiServer) return true;
+  if(&server == &apiServer && !server.hasHeader("Accept-Language") && !server.hasHeader("Origin")
+    && !server.hasHeader("Referer") && !server.hasHeader("Sec-Fetch-Site")) return true;
   return this->originAllowed(server.hostHeader(), server.header("Origin"), server.header("Referer"), server.header("Sec-Fetch-Site"));
 }
 // Pure policy, shared verbatim by the sync and async transports so the CSRF
@@ -202,10 +207,9 @@ bool Web::createAPIToken(const char *payload, char *token) {
 }
 bool Web::createAPIToken(const IPAddress ipAddress, char *token) {
     String payload;
-    if(settings.Security.type == security_types::Password) createAPIPasswordToken(ipAddress, settings.Security.username, settings.Security.password, token);
-    else if(settings.Security.type == security_types::PinEntry) createAPIPinToken(ipAddress, settings.Security.pin, token);
-    else createAPIToken(ipAddress.toString().c_str(), token);
-    return true;
+    if(settings.Security.type == security_types::Password) return createAPIPasswordToken(ipAddress, settings.Security.username, settings.Security.password, token);
+    if(settings.Security.type == security_types::PinEntry) return createAPIPinToken(ipAddress, settings.Security.pin, token);
+    return createAPIToken(ipAddress.toString().c_str(), token);
 }
 void Web::handleLang(WebServer &server) {
     webServer.sendCORSHeaders(server);

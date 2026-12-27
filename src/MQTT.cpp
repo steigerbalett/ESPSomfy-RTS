@@ -24,10 +24,12 @@ PubSubClient mqttClient(tcpClient);
 #define MQTT_MAX_RESPONSE 2048
 static char g_content[MQTT_MAX_RESPONSE];
 
-// Free heap required before starting a handshake. Below this mbedtls fails
-// halfway through its allocations, which is a much worse failure mode than
-// simply postponing the attempt.
-#define MQTT_TLS_MIN_HEAP 50000
+// Memory required before starting a handshake: mbedtls holds 50 KB at its peak, in
+// blocks of up to 16.7 KB (measured). Below this it fails halfway through its
+// allocations and takes the rest of the firmware with it, which is a much worse
+// failure mode than simply postponing the attempt.
+#define MQTT_TLS_MIN_HEAP 60000
+#define MQTT_TLS_MIN_BLOCK 17000
 // Verifying a chain is slow. 8s keeps the worst case (handshake + the CONNACK
 // wait below) under the 15s task watchdog period set in SomfyController.ino.
 #define MQTT_TLS_HANDSHAKE_TIMEOUT 8
@@ -204,9 +206,8 @@ bool MQTTClass::connect() {
       return false;
     }
     if(!tlsClient) {
-      uint32_t heap = ESP.getFreeHeap();
-      if(heap < MQTT_TLS_MIN_HEAP) {
-        Serial.printf("MQTT TLS connection deferred: only %u bytes of heap free, %u needed for the handshake\n", heap, (uint32_t)MQTT_TLS_MIN_HEAP);
+      if(!usableHeapFor(MQTT_TLS_MIN_HEAP, MQTT_TLS_MIN_BLOCK)) {
+        Serial.printf("MQTT TLS connection deferred: %u bytes of memory needed for the handshake\n", (unsigned)MQTT_TLS_MIN_HEAP);
         return false;
       }
       tlsClient = new (std::nothrow) WiFiClientSecure();

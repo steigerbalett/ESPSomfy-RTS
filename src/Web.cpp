@@ -3,6 +3,7 @@
 #include <LittleFS.h>
 #include <Update.h>
 #include <esp_task_wdt.h>
+#include <esp_netif.h>
 #include "mbedtls/md.h"
 #include "SomfyLock.h"
 #include "ConfigSettings.h"
@@ -203,20 +204,26 @@ void Web::handleSendRemoteCommand(WebRequest &req) {
 }
 // Diagnostic snapshot of the heap and the LWIP TCP PCB pools. The pools are
 // tiny (16 active PCBs by default): a slow leak of connections wedges every
-// listener while ICMP keeps answering. Walking the lists without the tcpip
-// lock is racy but read-only over pool-allocated nodes, and the walk is
-// bounded; good enough for a diagnostic.
+// listener while ICMP keeps answering. The lists belong to the tcpip task and
+// their nodes are freed to the heap: they are counted in that task, since a walk
+// from here could follow a node freed meanwhile and crash the board.
+struct tcp_counts_t { uint16_t active = 0, closeWait = 0, established = 0, timeWait = 0, bound = 0, listening = 0; };
+static esp_err_t countTcpPcbs(void *arg) {
+  tcp_counts_t *n = (tcp_counts_t *)arg;
+  for(struct tcp_pcb *p = tcp_active_pcbs; p; p = p->next) {
+    n->active++;
+    if(p->state == CLOSE_WAIT) n->closeWait++;
+    else if(p->state == ESTABLISHED) n->established++;
+  }
+  for(struct tcp_pcb *p = tcp_tw_pcbs; p; p = p->next) n->timeWait++;
+  for(struct tcp_pcb *p = tcp_bound_pcbs; p; p = p->next) n->bound++;
+  for(struct tcp_pcb_listen *p = tcp_listen_pcbs.listen_pcbs; p; p = (struct tcp_pcb_listen *)p->next) n->listening++;
+  return ESP_OK;
+}
 void Web::handleNetDiag(WebRequest &req) {
   if(!req.ensureAuth(true)) return;
-  uint16_t active = 0, closeWait = 0, established = 0, timeWait = 0, bound = 0, listening = 0;
-  for(struct tcp_pcb *p = tcp_active_pcbs; p && active < 99; p = p->next) {
-    active++;
-    if(p->state == CLOSE_WAIT) closeWait++;
-    else if(p->state == ESTABLISHED) established++;
-  }
-  for(struct tcp_pcb *p = tcp_tw_pcbs; p && timeWait < 99; p = p->next) timeWait++;
-  for(struct tcp_pcb *p = tcp_bound_pcbs; p && bound < 99; p = p->next) bound++;
-  for(struct tcp_pcb_listen *p = tcp_listen_pcbs.listen_pcbs; p && listening < 99; p = (struct tcp_pcb_listen *)p->next) listening++;
+  tcp_counts_t tcp;
+  esp_netif_tcpip_exec(countTcpPcbs, &tcp);
   JsonResponse &resp = req.beginJson();
   resp.beginObject();
   resp.addElem("uptime", (uint32_t)(millis() / 1000));
@@ -226,12 +233,12 @@ void Web::handleNetDiag(WebRequest &req) {
   resp.addElem("maxAlloc", (uint32_t)ESP.getMaxAllocHeap());
   resp.endObject();
   resp.beginObject("tcp");
-  resp.addElem("active", (uint32_t)active);
-  resp.addElem("established", (uint32_t)established);
-  resp.addElem("closeWait", (uint32_t)closeWait);
-  resp.addElem("timeWait", (uint32_t)timeWait);
-  resp.addElem("bound", (uint32_t)bound);
-  resp.addElem("listen", (uint32_t)listening);
+  resp.addElem("active", (uint32_t)tcp.active);
+  resp.addElem("established", (uint32_t)tcp.established);
+  resp.addElem("closeWait", (uint32_t)tcp.closeWait);
+  resp.addElem("timeWait", (uint32_t)tcp.timeWait);
+  resp.addElem("bound", (uint32_t)tcp.bound);
+  resp.addElem("listen", (uint32_t)tcp.listening);
   resp.endObject();
   resp.endObject();
   req.endJson();
@@ -497,9 +504,10 @@ void Web::begin() {
   // server-to-server. A wildcard here would let any web page visited from the
   // LAN read and drive this API from the victim's browser.
   // The ESP32 WebServer only exposes headers it was told to collect. Origin and
-  // Referer are needed for the CSRF/DNS-rebinding check; Host is exposed via
+  // Referer are needed for the CSRF/DNS-rebinding check, as is Sec-Fetch-Site;
+  // Accept-Language tells a browser from Home Assistant. Host is exposed via
   // hostHeader() but is collected here too for completeness.
-  const char *keys[] = {"apikey", "Host", "Origin", "Referer"};
+  const char *keys[] = {"apikey", "Host", "Origin", "Referer", "Sec-Fetch-Site", "Accept-Language"};
   const size_t keyCount = sizeof(keys) / sizeof(keys[0]);
   // CUTOVER: the async server owns port 80 (WebAsync::begin). The browser
   // facing routes that used to be registered here now live on it; only the

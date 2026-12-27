@@ -139,6 +139,7 @@ void Web::handleAddGroup(WebRequest &req) {
 void Web::handleGroupOptions(WebRequest &req) {
   webServer.lastActivity = millis();
   if(req.method() == HTTP_OPTIONS) { req.send(200, "OK", ""); return; }
+  if(!req.ensureAuth(false)) return;
   HTTPMethod method = req.method();
   if (method == HTTP_GET || method == HTTP_POST) {
     if (req.hasParam("groupId")) {

@@ -156,6 +156,8 @@ static void asyncSendJson(AsyncWebServerRequest *request, F build) {
   resp.finish();
 }
 
+#define ASYNC_BODY_MAX 4096         // settings and commands stay under 1KB
+#define ASYNC_BODY_MAX_STATS 16384  // a full /restoreRfStats export is ~8KB
 // Accumulates a JSON request body into request->_tempObject (freed by the
 // request destructor), mirroring the sync server's arg("plain"). Bodies over
 // the cap are dropped: the largest legitimate payload is the /restoreRfStats
@@ -164,11 +166,22 @@ static void asyncBufferBody(AsyncWebServerRequest *request, uint8_t *data, size_
   // The sync server never exposes a body on GET; mirror that so a degenerate
   // GET-with-body behaves identically on both transports.
   if(request->method() == ASYNC_HTTP_GET) return;
-  if(total == 0 || total > 16384) return;
+  // This runs before any authentication: reserve no more than the route can use.
+  const size_t limit = request->url() == F("/restoreRfStats") ? ASYNC_BODY_MAX_STATS : ASYNC_BODY_MAX;
+  if(total == 0 || total > limit) return;
+  // `total` is what Content-Length announces, not what arrives: a request that is also
+  // chunked delivers as many bytes as it likes. Writing them all let anyone on the
+  // network overwrite the heap behind the buffer without logging in.
+  if(index > total || len > total - index) {
+    free(request->_tempObject);
+    request->_tempObject = nullptr;
+    return;
+  }
   if(index == 0 && request->_tempObject == nullptr) request->_tempObject = malloc(total + 1);
   if(request->_tempObject != nullptr) {
     memcpy((uint8_t *)request->_tempObject + index, data, len);
-    if(index + len == total) ((char *)request->_tempObject)[total] = '\0';
+    // Terminated after every piece: a chunked body may also end short of `total`.
+    ((char *)request->_tempObject)[index + len] = '\0';
   }
 }
 static const char *asyncBody(AsyncWebServerRequest *request) {
@@ -249,7 +262,8 @@ bool WebAsync::isAuthenticated(AsyncWebServerRequest *request, bool cfg) {
   else if(request->hasHeader(F("apikey"))) {
     char token[65];
     memset(token, 0x00, sizeof(token));
-    webServer.createAPIToken(request->client()->remoteIP(), token);
+    // No token (out of memory): refuse, or an empty key would match the empty token.
+    if(!webServer.createAPIToken(request->client()->remoteIP(), token)) return false;
     if(!Web::secureEquals(token, request->header(F("apikey")).c_str())) return false;
     return true;
   }
@@ -315,12 +329,17 @@ static void startFileTransfer(AsyncWebServerRequest *request, const char *path, 
 // queued transfer, if any. Called from the async_tcp task.
 static void onFileTransferDone() {
   if(g_activeXfer) g_activeXfer--;
-  for(uint8_t i = 0; i < ASYNC_MAX_PENDING; i++) {
+  // A queued file that does not open is answered with an error and takes no slot:
+  // go on to the next one, or the rest of the queue waits for a transfer to end
+  // that may never come.
+  for(uint8_t i = 0; i < ASYNC_MAX_PENDING && g_activeXfer < ASYNC_MAX_FILE_XFER; i++) {
     if(!g_pending[i].request) continue;
     pending_file_t p = g_pending[i];
     g_pending[i].request = nullptr;
+    // The callback it was queued with clears slot i, which may hold another request
+    // by the time this one ends.
+    p.request->onDisconnect(nullptr);
     startFileTransfer(p.request, p.path, p.contentType, p.cache, p.index);
-    return;
   }
 }
 static void startFileTransfer(AsyncWebServerRequest *request, const char *path, const char *contentType, bool cache, bool index) {
@@ -708,10 +727,11 @@ void WebAsync::begin() {
       resp.endArray();
     });
   });
-  // The single-entity reads and the id allocators are unauthenticated on the
-  // sync server (secrets are masked by the flag): strict parity here.
+  // The single-entity reads and the id allocators ask for the same session as the
+  // lists: they gave the names, rooms and positions of every shade to anyone.
   asyncServer.on("/shade", ASYNC_HTTP_GET, [](AsyncWebServerRequest *request) {
     webServer.lastActivity = millis();
+    if(!webAsync.ensureAuth(request, false)) return;
     if(!request->hasParam("shadeId")) {
       request->send(500, "application/json", F("{\"status\":\"ERROR\",\"desc\":\"You must supply a valid shade id.\"}"));
       return;
@@ -736,6 +756,7 @@ void WebAsync::begin() {
   });
   asyncServer.on("/group", ASYNC_HTTP_GET, [](AsyncWebServerRequest *request) {
     webServer.lastActivity = millis();
+    if(!webAsync.ensureAuth(request, false)) return;
     if(!request->hasParam("groupId")) {
       request->send(500, "application/json", F("{\"status\":\"ERROR\",\"desc\":\"You must supply a valid shade id.\"}"));
       return;
@@ -760,6 +781,7 @@ void WebAsync::begin() {
   });
   asyncServer.on("/room", ASYNC_HTTP_GET, [](AsyncWebServerRequest *request) {
     webServer.lastActivity = millis();
+    if(!webAsync.ensureAuth(request, false)) return;
     if(!request->hasParam("roomId")) {
       request->send(500, "application/json", F("{\"status\":\"ERROR\",\"desc\":\"You must supply a valid room id.\"}"));
       return;
@@ -783,6 +805,7 @@ void WebAsync::begin() {
   });
   asyncServer.on("/getNextShade", ASYNC_HTTP_GET, [](AsyncWebServerRequest *request) {
     webServer.lastActivity = millis();
+    if(!webAsync.ensureAuth(request, false)) return;
     asyncSendJson(request, [&](JsonAsyncResponse &resp) {
       uint8_t shadeId = somfy.getNextShadeId();
       resp.beginObject();
@@ -796,6 +819,7 @@ void WebAsync::begin() {
   });
   asyncServer.on("/getNextGroup", ASYNC_HTTP_GET, [](AsyncWebServerRequest *request) {
     webServer.lastActivity = millis();
+    if(!webAsync.ensureAuth(request, false)) return;
     asyncSendJson(request, [&](JsonAsyncResponse &resp) {
       uint8_t groupId = somfy.getNextGroupId();
       resp.beginObject();
@@ -808,6 +832,7 @@ void WebAsync::begin() {
   });
   asyncServer.on("/getNextRoom", ASYNC_HTTP_GET, [](AsyncWebServerRequest *request) {
     webServer.lastActivity = millis();
+    if(!webAsync.ensureAuth(request, false)) return;
     asyncSendJson(request, [&](JsonAsyncResponse &resp) {
       resp.beginObject();
       resp.addElem("roomId", somfy.getNextRoomId());

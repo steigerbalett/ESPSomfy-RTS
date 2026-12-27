@@ -1,6 +1,7 @@
 #ifndef utils_h
 #define utils_h
 #include <Arduino.h>
+#include <esp_heap_caps.h>
 
 
 #define DEBUG_SOMFY Serial
@@ -56,6 +57,12 @@ struct rebootDelay_t {
   else if(str[0] == 'f' || str[0] == 'F' || str[0] == '0') return false;
   return def;
 }
+
+// ESP.getFreeHeap() and ESP.getMaxAllocHeap() also count some 40 KB of instruction RAM
+// that no ordinary allocation can use: ask for byte-addressable memory instead.
+#define USABLE_HEAP (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+// True when `total` bytes are free with one block of at least `block`; logs why not.
+bool usableHeapFor(size_t total, size_t block);
 
 class Timestamp {
   char _timeBuffer[128];

@@ -112,14 +112,9 @@ void GitRelease::toJSON(JsonResponse &json) {
 // and MQTT, whose failed allocations abort the board (reset reason "panic").
 #define GIT_TLS_MIN_HEAP 60000
 #define GIT_TLS_MIN_BLOCK 17000
-// ESP.getFreeHeap() and ESP.getMaxAllocHeap() also count some 40 KB of instruction RAM
-// that no ordinary allocation can use: ask for byte-addressable memory instead.
-#define USABLE_HEAP (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
 static bool _heapAllowsTLS() {
-  const size_t avail = heap_caps_get_free_size(USABLE_HEAP);
-  const size_t block = heap_caps_get_largest_free_block(USABLE_HEAP);
-  if(avail >= GIT_TLS_MIN_HEAP && block >= GIT_TLS_MIN_BLOCK) return true;
-  Serial.printf("GitHub request postponed: %u bytes usable, largest block %u\n", (unsigned)avail, (unsigned)block);
+  if(usableHeapFor(GIT_TLS_MIN_HEAP, GIT_TLS_MIN_BLOCK)) return true;
+  Serial.println("GitHub request postponed");
   return false;
 }
 

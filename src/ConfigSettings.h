@@ -30,7 +30,7 @@ typedef uint8_t eth_clock_mode_t;
 #ifndef configsettings_h
 #define configsettings_h
 #include "WResp.h"
-#define FW_VERSION "v4.3.1"
+#define FW_VERSION "v4.4.0-beta.1"
 enum class conn_types_t : byte {
     unset = 0x00,
     wifi = 0x01,
@@ -117,7 +117,9 @@ class EthernetSettings: BaseSettings {
   public:
     EthernetSettings();
     uint8_t boardType = 0; // These board types are enumerated in the ui and used to set the chip settings.
-    eth_phy_type_t phyType = ETH_PHY_LAN8720;
+    // Numbered as on the settings page (ethPhyTypes), in NVS and in the backups. The
+    // core's own eth_phy_type_t is renumbered between versions: SomfyNetwork maps it.
+    uint8_t phyType = 0;
     eth_clock_mode_t CLKMode = ETH_CLOCK_GPIO0_IN;
     int8_t phyAddress = ETH_PHY_ADDR;
     int8_t PWRPin = ETH_PHY_POWER;

@@ -27,14 +27,18 @@ jobs:
     # The build runs on every push too; only republish the page when it was a
     # release that succeeded, or when asked by hand. deploy needs this job, so
     # skipping here skips the whole workflow.
+    # Republish after a successful build that was itself a release: either the
+    # old manual path (a published GitHub release) or the new one (a pushed
+    # version tag, whose build run reports head_branch = the tag name).
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'release')
+       (github.event.workflow_run.event == 'release' ||
+        startsWith(github.event.workflow_run.head_branch, 'v')))
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Fetch latest release onboard images
         env:
@@ -95,7 +99,7 @@ jobs:
         run: cp flasher/index.html site/
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
 
@@ -108,4 +112,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

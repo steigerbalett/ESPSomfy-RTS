@@ -1,7 +1,15 @@
 #include <Arduino.h>
 #include <time.h>
+#include <esp_heap_caps.h>
 #include "Utils.h"
 
+bool usableHeapFor(size_t total, size_t block) {
+  const size_t avail = heap_caps_get_free_size(USABLE_HEAP);
+  const size_t largest = heap_caps_get_largest_free_block(USABLE_HEAP);
+  if(avail >= total && largest >= block) return true;
+  Serial.printf("Low memory: %u bytes usable, largest block %u\n", (unsigned)avail, (unsigned)largest);
+  return false;
+}
 
 /*********************************************************************
  * Timestamp class members

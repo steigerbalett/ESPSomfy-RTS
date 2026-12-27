@@ -458,6 +458,10 @@ bool SomfyGroup::toJSON(JsonObject &obj) {
 }
 */
 
+void SomfyLinkedRemote::toJSON(JsonResponse &json) {
+  json.addElem("remoteAddress", this->m_remoteAddress);
+  json.addElem("lastRollingCode", (uint32_t)this->lastRollingCode);
+}
 void SomfyRemote::toJSON(JsonResponse &json) {
   json.addElem("remoteAddress", (uint32_t)this->getRemoteAddress());
   json.addElem("lastRollingCode", (uint32_t)this->lastRollingCode);
