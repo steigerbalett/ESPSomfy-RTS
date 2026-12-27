@@ -29,7 +29,7 @@ GitUpdater git;
 // setup() and loop() run the TLS connections (GitHub, MQTT), the port 8081 server and
 // the sockets. The default 8 KB left too little during a certificate chain
 // verification; an overflow resets the board with the reason "panic".
-SET_LOOP_TASK_STACK_SIZE(12 * 1024);
+SET_LOOP_TASK_STACK_SIZE(10 * 1024);
 
 uint32_t oldheap = 0;
 void setup() {
@@ -48,6 +48,7 @@ void setup() {
   else Serial.println("Error mounting file system");
   if(_pendingFactory) performFactoryReset();
   settings.begin();
+  git.begin();
   if(_pendingNetSecuRecovery) resetAccessAndNetworkConfig();
   if(WiFi.status() == WL_CONNECTED) WiFi.disconnect(true);
   delay(10);

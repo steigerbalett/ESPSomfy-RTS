@@ -64,6 +64,7 @@ class GitUpdater {
     volatile bool fetchDone = false;
     volatile int16_t fetchResult = 0;
     int16_t fetchReleases(uint32_t timeoutMs = 45000);
+    void begin();
     void checkForUpdate();
     bool beginUpdate(const char *release);
     bool endUpdate();

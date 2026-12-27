@@ -21,6 +21,16 @@
 #define ASYNC_HTTP_OPTIONS AsyncWebRequestMethod::HTTP_OPTIONS
 #define ASYNC_HTTP_ANY     AsyncWebRequestMethod::HTTP_ALL
 
+// The response buffer, as one handler uses it. During a GitHub check its memory goes to
+// the TLS connection (WebAsync::lendBuffer); a handler running then gets a smaller one.
+class AsyncBuffer {
+  public:
+    ~AsyncBuffer() { this->release(); }
+    void take();
+    void release();
+    char *data = nullptr;
+    size_t size = 0;
+};
 // JsonResponse twin for the async server. Inheriting JsonResponse keeps every
 // existing toJSON(JsonResponse&) serializer usable untouched. It accumulates
 // the whole body in a staging buffer and sends it in one AsyncBasicResponse
@@ -33,10 +43,11 @@ class JsonAsyncResponse : public JsonResponse {
   protected:
     void _safecat(const char *val, bool escape = false) override;
     size_t _len = 0;
+    AsyncBuffer _buffer;
   public:
     AsyncWebServerRequest *request = nullptr;
     AsyncResponseStream *overflow = nullptr; // created lazily only past buffSize
-    void begin(AsyncWebServerRequest *request, char *buff, size_t buffSize);
+    void begin(AsyncWebServerRequest *request);
     void finish(const char *contentType = "application/json");
     void discard(); // drop an unsent overflow stream (error/abort paths)
 };
@@ -88,6 +99,10 @@ class WebAsync {
     volatile uint32_t otaActivity = 0;
     void abortStalledOta();
     void begin();
+    // Free the response buffer for a while, from the loop task only. False when a
+    // handler is using it or there is none; call restoreBuffer() only after true.
+    bool lendBuffer();
+    void restoreBuffer();
     // Async twins of the WebAuth checks: same policy, same responses. The
     // origin decision itself is Web::originAllowed - one source of truth.
     bool isAuthenticated(AsyncWebServerRequest *request, bool cfg = false);

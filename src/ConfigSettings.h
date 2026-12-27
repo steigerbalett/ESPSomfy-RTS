@@ -30,7 +30,7 @@ typedef uint8_t eth_clock_mode_t;
 #ifndef configsettings_h
 #define configsettings_h
 #include "WResp.h"
-#define FW_VERSION "v4.4.0-beta.4"
+#define FW_VERSION "v4.4.0-beta.5"
 enum class conn_types_t : byte {
     unset = 0x00,
     wifi = 0x01,

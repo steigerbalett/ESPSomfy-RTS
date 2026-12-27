@@ -17,6 +17,7 @@
 #include "Sockets.h"
 #include "Somfy.h"
 #include "Web.h"
+#include "WebAsync.h"
 #include "WResp.h"
 #include "SomfyNetwork.h"
 
@@ -107,11 +108,20 @@ void GitRelease::toJSON(JsonResponse &json) {
 #define ERR_CLIENT_OFFSET -50
 #define ERR_LOW_MEMORY -48
 
-// Memory a TLS connection to GitHub needs. mbedTLS alone holds 50 KB at its peak, in
-// blocks of up to 16.7 KB (measured); the rest is left to the web server, the sockets
+// Memory a TLS connection to GitHub needs. It takes 58 KB at its peak, in blocks of up
+// to 16.7 KB (measured on core 3.3.13); the rest is left to the web server, the sockets
 // and MQTT, whose failed allocations abort the board (reset reason "panic").
-#define GIT_TLS_MIN_HEAP 60000
+#define GIT_TLS_MIN_HEAP 64000
 #define GIT_TLS_MIN_BLOCK 17000
+// The web server's response buffer goes to the TLS connection for as long as this
+// lives. On Wi-Fi the board is otherwise just short of the memory above.
+class BorrowedMemory {
+  public:
+    BorrowedMemory() { this->lent = webAsync.lendBuffer(); }
+    ~BorrowedMemory() { if(this->lent) webAsync.restoreBuffer(); }
+  private:
+    bool lent;
+};
 static bool _heapAllowsTLS() {
   if(usableHeapFor(GIT_TLS_MIN_HEAP, GIT_TLS_MIN_BLOCK)) return true;
   Serial.println("GitHub request postponed");
@@ -121,10 +131,11 @@ static bool _heapAllowsTLS() {
 int16_t GitRepo::getReleases(uint8_t num) {
   if(!_clockIsSet()) return ERR_CLIENT_OFFSET;
   this->tlsError = 0;
+  BorrowedMemory memory;
   this->heapBefore = heap_caps_get_largest_free_block(USABLE_HEAP);
   if(!_heapAllowsTLS()) return ERR_LOW_MEMORY;
   WiFiClientSecure sclient;
-  sclient.setCACert(githubTlsRoots());
+  sclient.setCACert(githubApiTlsRoots());
   sclient.setHandshakeTimeout(10); // Chain verification makes the handshake longer.
   uint8_t ndx = 0;
   uint8_t count = min((uint8_t)GIT_MAX_RELEASES, num);
@@ -431,6 +442,7 @@ void GitUpdater::runBootUpdate() {
 }
 void GitUpdater::checkForUpdate() {
   if(this->status != 0) return; // If we are already checking.
+  BorrowedMemory memory;
   if(!_heapAllowsTLS()) {
     this->lastCheck = millis() - 86400000UL + 3600000UL; // Again in an hour.
     return;
@@ -478,6 +490,18 @@ int16_t GitUpdater::fetchReleases(uint32_t timeoutMs) {
   }
   return this->fetchResult;
 }
+// The release found by the last check, kept over a restart: the first check after one
+// comes minutes later, and until then Home Assistant showed the update as "Unknown".
+#define CHECK_NS "fw_check"
+void GitUpdater::begin() {
+  Preferences p;
+  if(!p.begin(CHECK_NS, true)) return; // namespace never written
+  const String ver = p.getString("latest", "");
+  p.end();
+  if(ver.length() == 0) return;
+  this->latest.parse(ver.c_str());
+  this->updateAvailable = this->latest.compare(settings.fwVersion) > 0;
+}
 void GitUpdater::setCurrentRelease(GitRepo &repo) {
   this->updateAvailable = false;
   // A board already running a pre-release follows the pre-releases too; a board on a
@@ -488,7 +512,15 @@ void GitUpdater::setCurrentRelease(GitRepo &repo) {
     if(repo.releases[i].draft || repo.releases[i].id == 0) continue;
     if(repo.releases[i].preRelease && !onPreRelease) continue;
     // Compare the versions.
+    const bool changed = strcmp(this->latest.name, repo.releases[i].version.name) != 0;
     this->latest.copy(repo.releases[i].version);
+    if(changed) {
+      SomfyGuard guard; // NVS
+      Preferences p;
+      p.begin(CHECK_NS, false);
+      p.putString("latest", this->latest.name);
+      p.end();
+    }
     if(repo.releases[i].version.compare(settings.fwVersion) > 0) {
       // We have a new release.
       this->updateAvailable = true;
@@ -545,7 +577,7 @@ int GitUpdater::checkInternet() {
     return err;
   }
   WiFiClientSecure sclient;
-  sclient.setCACert(githubTlsRoots());
+  sclient.setCACert(githubApiTlsRoots());
   sclient.setHandshakeTimeout(10); // Chain verification makes the handshake longer.
   esp_task_wdt_reset();
   HTTPClient https;

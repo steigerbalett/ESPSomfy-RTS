@@ -92,12 +92,74 @@ static bool uploadOwned(AsyncWebServerRequest *request) {
 // Allocated by WebAsync::begin().
 #define ASYNC_CONTENT_SIZE 12288
 static char *g_asyncContent = nullptr;
+static size_t g_asyncContentSize = 0;
+// Handlers holding the buffer, and those holding its substitute. Changed and read
+// under the lock.
+static uint8_t g_bufferUsers = 0;
+static uint8_t g_substituteUsers = 0;
 
-void JsonAsyncResponse::begin(AsyncWebServerRequest *request, char *buff, size_t buffSize) {
+void AsyncBuffer::take() {
+  if(this->data) return;
+  SomfyGuard guard;
+  if(g_asyncContent) {
+    this->data = g_asyncContent;
+    this->size = g_asyncContentSize;
+    g_bufferUsers++;
+  }
+  else {
+    // Lent to a TLS connection. That connection blocks the loop task, the only
+    // user of g_content, until restoreBuffer() has waited for this handler.
+    this->data = g_content;
+    this->size = sizeof(g_content);
+    g_substituteUsers++;
+  }
+}
+void AsyncBuffer::release() {
+  if(!this->data) return;
+  SomfyGuard guard;
+  if(this->data == g_content) g_substituteUsers--;
+  else g_bufferUsers--;
+  this->data = nullptr;
+}
+static bool allocateBuffer() {
+  // A smaller buffer only makes large responses slower.
+  for(size_t size = ASYNC_CONTENT_SIZE; size >= 3072; size /= 2) {
+    g_asyncContent = (char *)malloc(size);
+    if(!g_asyncContent) continue;
+    g_asyncContentSize = size;
+    return true;
+  }
+  Serial.println("No memory for the web response buffer");
+  return false;
+}
+bool WebAsync::lendBuffer() {
+  SomfyGuard guard;
+  if(!g_asyncContent || g_bufferUsers) return false;
+  free(g_asyncContent);
+  g_asyncContent = nullptr;
+  return true;
+}
+void WebAsync::restoreBuffer() {
+  {
+    SomfyGuard guard;
+    if(!allocateBuffer()) ESP.restart();
+  }
+  // The loop task uses g_content again after this.
+  for(;;) {
+    {
+      SomfyGuard guard;
+      if(!g_substituteUsers) return;
+    }
+    vTaskDelay(1);
+  }
+}
+
+void JsonAsyncResponse::begin(AsyncWebServerRequest *request) {
+  this->_buffer.take();
   this->request = request;
   this->overflow = nullptr;
-  this->buff = buff;
-  this->buffSize = buffSize;
+  this->buff = this->_buffer.data;
+  this->buffSize = this->_buffer.size;
   this->_len = 0;
   this->buff[0] = '\0';
   this->_objects = 0;
@@ -150,7 +212,7 @@ static void asyncSendJson(AsyncWebServerRequest *request, F build) {
   JsonAsyncResponse resp;
   {
     SomfyGuard guard;
-    resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+    resp.begin(request);
     build(resp);
   }
   resp.finish();
@@ -240,7 +302,7 @@ bool WebAsyncRequest::ensureAuth(bool cfg) {
 bool WebAsyncRequest::sameOrigin() { return webAsync.isSameOrigin(this->_request); }
 IPAddress WebAsyncRequest::remoteIP() { return this->_request->client()->remoteIP(); }
 JsonResponse &WebAsyncRequest::beginJson() {
-  this->_resp.begin(this->_request, g_asyncContent, ASYNC_CONTENT_SIZE);
+  this->_resp.begin(this->_request);
   return this->_resp;
 }
 void WebAsyncRequest::endJson() {
@@ -611,8 +673,7 @@ void WebAsync::abortStalledOta() {
   Serial.println("Async OTA stalled - aborted, releasing somfy");
 }
 void WebAsync::begin() {
-  if(!g_asyncContent) g_asyncContent = (char *)malloc(ASYNC_CONTENT_SIZE);
-  if(!g_asyncContent) { Serial.println("No memory for the web response buffer"); ESP.restart(); }
+  if(!g_asyncContent && !allocateBuffer()) ESP.restart();
   somfyLockInit();
   asyncServer.on("/", ASYNC_HTTP_GET, serveIndex);
   asyncServer.on("/index.html", ASYNC_HTTP_GET, serveIndex);
@@ -695,11 +756,13 @@ void WebAsync::begin() {
     webServer.lastActivity = millis();
     // The response contains the password and pin in clear text.
     if(!webAsync.ensureAuth(request, true)) return;
+    AsyncBuffer buffer;
+    buffer.take();
     {
       SomfyGuard guard;
-      webServer.buildSecurityJson(g_asyncContent, ASYNC_CONTENT_SIZE);
+      webServer.buildSecurityJson(buffer.data, buffer.size);
     }
-    request->send(200, "application/json", g_asyncContent);
+    request->send(200, "application/json", buffer.data);
   });
   // Shades world: same gates and same secret-masking flags as the sync twins.
   asyncServer.on("/controller", ASYNC_HTTP_GET, [](AsyncWebServerRequest *request) {
@@ -745,7 +808,7 @@ void WebAsync::begin() {
       SomfyShade *shade = somfy.getShadeById(shadeId);
       if(shade) {
         found = true;
-        resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+        resp.begin(request);
         resp.beginObject();
         shade->toJSON(resp, secrets);
         resp.endObject();
@@ -770,7 +833,7 @@ void WebAsync::begin() {
       SomfyGroup *group = somfy.getGroupById(groupId);
       if(group) {
         found = true;
-        resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+        resp.begin(request);
         resp.beginObject();
         group->toJSON(resp, secrets);
         resp.endObject();
@@ -794,7 +857,7 @@ void WebAsync::begin() {
       SomfyRoom *room = somfy.getRoomById(roomId);
       if(room) {
         found = true;
-        resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+        resp.begin(request);
         resp.beginObject();
         room->toJSON(resp);
         resp.endObject();
@@ -885,7 +948,7 @@ void WebAsync::begin() {
     bool ok;
     {
       SomfyGuard guard;
-      resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+      resp.begin(request);
       ok = webServer.execShadeCommand(cmd, resp);
     }
     if(ok) resp.finish();
@@ -913,7 +976,7 @@ void WebAsync::begin() {
     bool ok;
     {
       SomfyGuard guard;
-      resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+      resp.begin(request);
       ok = webServer.execTiltCommand(cmd, resp);
     }
     if(ok) resp.finish();
@@ -942,7 +1005,7 @@ void WebAsync::begin() {
     bool ok;
     {
       SomfyGuard guard;
-      resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+      resp.begin(request);
       ok = webServer.execGroupCommand(cmd, resp);
     }
     if(ok) resp.finish();
@@ -968,7 +1031,7 @@ void WebAsync::begin() {
     uint8_t code;
     {
       SomfyGuard guard;
-      resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+      resp.begin(request);
       code = webServer.execRepeatCommand(cmd, resp);
     }
     switch(code) {
@@ -1174,7 +1237,7 @@ void WebAsync::begin() {
     if(net.softAPOpened) WiFi.disconnect(false);
     int n = WiFi.scanNetworks(false, true); // blocking (~seconds) in async_tcp
     JsonAsyncResponse resp;
-    resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+    resp.begin(request);
     resp.beginObject();
     resp.beginObject("connected");
     resp.addElem("name", settings.WIFI.ssid);
@@ -1219,7 +1282,7 @@ void WebAsync::begin() {
       return;
     }
     JsonAsyncResponse resp;
-    resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+    resp.begin(request);
     resp.beginObject();
     git.fetched.toJSON(resp);
     git.status = GIT_STATUS_READY;
@@ -1261,7 +1324,7 @@ void WebAsync::begin() {
         }
         if(rel) {
           JsonAsyncResponse resp;
-          resp.begin(request, g_asyncContent, ASYNC_CONTENT_SIZE);
+          resp.begin(request);
           resp.beginObject();
           rel->toJSON(resp);
           resp.endObject();

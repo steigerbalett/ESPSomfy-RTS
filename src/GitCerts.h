@@ -8,4 +8,7 @@
 extern const char GITHUB_ROOT_CAS[] PROGMEM;
 // The three roots the GitHub hosts need, inside GITHUB_ROOT_CAS (see GitCerts.cpp).
 const char *githubTlsRoots();
+// The last two of them, enough for github.com and api.github.com. Every parsed root
+// takes memory that the update check is short of.
+const char *githubApiTlsRoots();
 #endif
