@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ESPSomfy-RTS — Flash USB</title>
+<title>ESPSomfy-RTS: install from the browser</title>
 <style>
   :root { color-scheme: light dark; }
   body {
@@ -16,59 +16,114 @@
     border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
     border-radius: 12px; padding: 16px 20px; margin: 16px 0;
   }
-  select {
-    font-size: 1rem; padding: 8px 12px; border-radius: 8px; margin-right: 12px;
-  }
-  esp-web-install-button { --esp-tools-button-border-radius: 8px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  select, button { font: inherit; padding: 8px 12px; border-radius: 8px; }
+  button { cursor: pointer; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: none; color: inherit; }
+  button[slot="activate"] { background: #0b6bcb; border-color: #0b6bcb; color: #fff; padding: 8px 20px; }
+  .languages { display: flex; justify-content: flex-end; gap: 8px; }
+  .languages button { padding: 4px 10px; font-size: 0.9rem; }
+  .languages button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 15%, transparent); font-weight: 600; }
   .muted { opacity: 0.7; font-size: 0.9rem; }
-  .warn { color: #b26a00; }
-  code { background: color-mix(in srgb, currentColor 10%, transparent); padding: 1px 5px; border-radius: 4px; }
+  .warn { color: light-dark(#8a5200, #ffb74d); }
+  .warn a { color: inherit; }
 </style>
 </head>
 <body>
-<h1>ESPSomfy-RTS — installation par le navigateur</h1>
-<p>
-  Flashez l'image <strong>onboard</strong> (firmware + interface + table de
-  partitions v3.x) directement depuis le navigateur, sans esptool.
-  <span class="muted">/ Flash the onboard image straight from the browser, no
-  esptool needed.</span>
-</p>
+<nav class="languages" aria-label="Language">
+  <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+  <button type="button" data-lang="de" lang="de" aria-pressed="false">Deutsch</button>
+  <button type="button" data-lang="fr" lang="fr" aria-pressed="false">Français</button>
+</nav>
+<!-- The page is written in English. The script below replaces the texts of the
+     elements with data-i18n when another language is chosen. -->
+<h1 data-i18n="title">ESPSomfy-RTS: install from the browser</h1>
+<p data-i18n="intro">Flash the <strong>onboard</strong> image (firmware, web interface and v3.x partition table) straight from the browser, without esptool.</p>
 <div class="card">
-  <p><strong>1.</strong> Branchez le boîtier en USB. <span class="muted">/ Plug the device in over USB.</span></p>
-  <p><strong>2.</strong> Choisissez votre carte : <span class="muted">/ Pick your board:</span></p>
-  <p>
+  <p><strong>1.</strong> <span data-i18n="step1">Plug the board in over USB.</span></p>
+  <p><strong>2.</strong> <label for="variant" data-i18n="step2">Pick your board and click Install:</label></p>
+  <div class="row">
     <select id="variant">
-      <option value="esp32" selected>ESP32 (classique / classic)</option>
+      <option value="esp32" data-i18n="classic" selected>ESP32 (classic)</option>
       <option value="esp32wrover">ESP32 WROVER</option>
       <option value="esp32c3">ESP32-C3</option>
       <option value="esp32s2">ESP32-S2</option>
-      <option value="esp32s3_4mb">ESP32-S3 (4 Mo)</option>
-      <option value="esp32s3_8mb">ESP32-S3 (8 Mo)</option>
+      <option value="esp32s3_4mb" data-i18n="s3_4mb">ESP32-S3 (4 MB)</option>
+      <option value="esp32s3_8mb" data-i18n="s3_8mb">ESP32-S3 (8 MB)</option>
     </select>
-    <esp-web-install-button id="install" manifest="manifests/esp32.json"></esp-web-install-button>
-  </p>
-  <p class="muted" id="version"></p>
+    <esp-web-install-button id="install" manifest="manifests/esp32.json">
+      <button type="button" slot="activate" data-i18n="install">Install</button>
+      <span slot="unsupported" data-i18n="unsupported">This browser cannot flash over USB. Open the page in Chrome, Edge or Firefox on a computer.</span>
+      <span slot="not-allowed" data-i18n="notAllowed">Flashing only works when the page is opened over https.</span>
+    </esp-web-install-button>
+  </div>
+  <p class="muted" id="version" hidden><span data-i18n="version">Version:</span> <span id="versionName"></span></p>
 </div>
-<p class="warn">
-  ⚠️ Le flash efface la configuration : faites d'abord une sauvegarde depuis
-  l'interface, vous la restaurerez ensuite (voir le
-  <a href="https://github.com/Pulpyyyy/ESPSomfy-RTS/blob/main/MIGRATION_fr.md">guide de migration</a>).
-  <span class="muted">/ Flashing wipes the configuration: back up first, then
-  restore (see the
-  <a href="https://github.com/Pulpyyyy/ESPSomfy-RTS/blob/main/MIGRATION.md">migration guide</a>).</span>
-</p>
-<p class="muted">
-  Nécessite Chrome ou Edge (WebSerial). Firefox et Safari ne sont pas
-  compatibles. / Requires Chrome or Edge (WebSerial); Firefox and Safari are
-  not supported.
-</p>
+<p class="warn" data-i18n="warning">⚠️ Flashing wipes the configuration: make a backup in the web interface first and restore it afterwards (see the <a href="https://github.com/steigerbalett/ESPSomfy-RTS/blob/main/MIGRATION.md">migration guide</a>).</p>
+<p class="muted" data-i18n="browsers">Requires Chrome, Edge or Firefox 151 and later (Web Serial). Safari is not supported.</p>
+<p class="muted"><a href="https://github.com/steigerbalett/ESPSomfy-RTS" data-i18n="source">Source code and licence</a></p>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <script>
+  const REPO = 'https://github.com/steigerbalett/ESPSomfy-RTS/blob/main/';
+  const TEXTS = {
+    de: {
+      title: 'ESPSomfy-RTS: Installation im Browser',
+      intro: 'Flashen Sie das <strong>Onboard</strong>-Image (Firmware, Weboberfläche und Partitionstabelle v3.x) direkt aus dem Browser, ohne esptool.',
+      step1: 'Schließen Sie das Board per USB an.',
+      step2: 'Wählen Sie Ihr Board und klicken Sie auf „Installieren“:',
+      classic: 'ESP32 (klassisch)',
+      install: 'Installieren',
+      unsupported: 'Dieser Browser kann nicht über USB flashen. Öffnen Sie die Seite in Chrome, Edge oder Firefox auf einem Computer.',
+      notAllowed: 'Das Flashen funktioniert nur, wenn die Seite über https geöffnet ist.',
+      warning: `⚠️ Das Flashen löscht die Konfiguration: Erstellen Sie vorher in der Weboberfläche eine Sicherung und spielen Sie sie danach wieder ein (siehe <a href="${REPO}MIGRATION.md" hreflang="en">Migrationsanleitung</a>, auf Englisch).`,
+      browsers: 'Benötigt Chrome, Edge oder Firefox ab Version 151 (Web Serial). Safari wird nicht unterstützt.',
+      source: 'Quellcode und Lizenz',
+    },
+    fr: {
+      title: 'ESPSomfy-RTS : installation par le navigateur',
+      intro: 'Flashez l\'image <strong>onboard</strong> (firmware, interface et table de partitions v3.x) directement depuis le navigateur, sans esptool.',
+      step1: 'Branchez la carte en USB.',
+      step2: 'Choisissez votre carte et cliquez sur « Installer » :',
+      classic: 'ESP32 (classique)',
+      s3_4mb: 'ESP32-S3 (4 Mo)',
+      s3_8mb: 'ESP32-S3 (8 Mo)',
+      install: 'Installer',
+      unsupported: 'Ce navigateur ne peut pas flasher par USB. Ouvrez la page dans Chrome, Edge ou Firefox sur un ordinateur.',
+      notAllowed: 'Le flash ne fonctionne que si la page est ouverte en https.',
+      version: 'Version :',
+      warning: `⚠️ Le flash efface la configuration : faites d'abord une sauvegarde depuis l'interface, vous la restaurerez ensuite (voir le <a href="${REPO}MIGRATION_fr.md">guide de migration</a>).`,
+      browsers: 'Nécessite Chrome, Edge ou Firefox à partir de la version 151 (Web Serial). Safari n\'est pas compatible.',
+      source: 'Code source et licence',
+    },
+  };
+  // The English texts are the ones of the page itself.
+  const elements = [...document.querySelectorAll('[data-i18n]')];
+  TEXTS.en = Object.fromEntries(elements.map((el) => [el.dataset.i18n, el.innerHTML]));
+
+  function show(lang) {
+    for (const el of elements) el.innerHTML = TEXTS[lang][el.dataset.i18n] ?? TEXTS.en[el.dataset.i18n];
+    document.documentElement.lang = lang;
+    document.title = document.querySelector('h1').textContent;
+    for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  }
+  // English unless the address (?lang=de) or an earlier choice says otherwise.
+  // localStorage throws where the browser blocks it.
+  let stored = null;
+  try { stored = localStorage.getItem('lang'); } catch (e) {}
+  const wanted = [new URLSearchParams(location.search).get('lang'), stored].find((l) => l && Object.hasOwn(TEXTS, l));
+  if (wanted) show(wanted);
+  for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => {
+    show(b.dataset.lang);
+    try { localStorage.setItem('lang', b.dataset.lang); } catch (e) {}
+    // An address with ?lang= would undo the choice at the next visit.
+    history.replaceState(null, '', location.pathname);
+  });
+
   const sel = document.getElementById('variant');
   const btn = document.getElementById('install');
   sel.addEventListener('change', () => { btn.manifest = `manifests/${sel.value}.json`; });
   fetch('manifests/esp32.json').then((r) => r.json()).then((m) => {
-    document.getElementById('version').textContent = `Version : ${m.version}`;
+    document.getElementById('versionName').textContent = m.version;
+    document.getElementById('version').hidden = false;
   }).catch(() => {});
 </script>
 </body>

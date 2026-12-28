@@ -1,10 +1,10 @@
-[![GitHub Release](https://img.shields.io/github/release/Pulpyyyy/ESPSomfy-RTS.svg?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases) [![GitHub Activity](https://img.shields.io/github/last-commit/Pulpyyyy/ESPSomfy-RTS?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/commits/main) [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange?style=for-the-badge&logo=platformio&logoColor=white)](https://platformio.org) [![License](https://img.shields.io/github/license/steigerbalett/ESPSomfy-RTS.svg?style=for-the-badge)](LICENSE) [![Project Maintenance](https://img.shields.io/badge/maintainer-Pulpyyyy-blue.svg?style=for-the-badge)](https://github.com/Pulpyyyy)
+[![GitHub Release](https://img.shields.io/github/v/release/steigerbalett/ESPSomfy-RTS?include_prereleases&style=for-the-badge)](https://github.com/steigerbalett/ESPSomfy-RTS/releases) [![GitHub Activity](https://img.shields.io/github/last-commit/steigerbalett/ESPSomfy-RTS?style=for-the-badge)](https://github.com/steigerbalett/ESPSomfy-RTS/commits/main) [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange?style=for-the-badge&logo=platformio&logoColor=white)](https://platformio.org) [![License](https://img.shields.io/github/license/steigerbalett/ESPSomfy-RTS.svg?style=for-the-badge)](LICENSE) [![Project Maintenance](https://img.shields.io/badge/maintainer-steigerbalett-blue.svg?style=for-the-badge)](https://github.com/steigerbalett)
 
 # ESPSomfy-RTS
 
 Une carte ESP32 reliée à un module radio CC1101 pilote vos volets, stores, bannes, rideaux, portails et portes de garage **Somfy RTS**, depuis une page web, Home Assistant ou MQTT. Vos télécommandes continuent de fonctionner : la carte les entend et tient chaque position à jour.
 
-**[Documentation (wiki)](https://github.com/Pulpyyyy/ESPSomfy-RTS/wiki)** · **[Installer depuis le navigateur](https://pulpyyyy.github.io/ESPSomfy-RTS/)** · **[Versions](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases)** · **[English version](README.md)** · [Signaler un problème](https://github.com/Pulpyyyy/ESPSomfy-RTS/issues)
+**[Documentation (wiki)](https://github.com/Pulpyyyy/ESPSomfy-RTS/wiki)** · **[Installer depuis le navigateur](https://steigerbalett.github.io/ESPSomfy-RTS/)** · **[Versions](https://github.com/steigerbalett/ESPSomfy-RTS/releases)** · **[English version](README.md)** · [Signaler un problème](https://github.com/steigerbalett/ESPSomfy-RTS/issues)
 
 ![L'interface ESPSomfy-RTS sur un ordinateur et sur un téléphone](images/readme-home-fr.png)
 
@@ -32,7 +32,7 @@ Une carte ESP32 reliée à un module radio CC1101 pilote vos volets, stores, ban
 ## Mise en route
 
 1. **Matériel** : une carte ESP32 (4 Mo de flash au moins) et un module CC1101 433 MHz. Les broches radio se choisissent dans l'interface, avec des préréglages pour les cartes courantes. Guides de câblage : voir [Mise en route](https://github.com/Pulpyyyy/ESPSomfy-RTS/wiki/fr-Mise-en-route).
-2. **Flashez-la une fois par USB**, depuis la [page de flash](https://pulpyyyy.github.io/ESPSomfy-RTS/) (Chrome ou Edge), ou avec esptool et l'image `SomfyController.onboard.<carte>.bin.zip` de la [dernière version](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases).
+2. **Flashez-la une fois par USB**, depuis la [page de flash](https://steigerbalett.github.io/ESPSomfy-RTS/) (Chrome, Edge ou Firefox), ou avec esptool et l'image `SomfyController.onboard.<carte>.bin.zip` de la [dernière version](https://github.com/steigerbalett/ESPSomfy-RTS/releases).
 3. **Connectez-la** : rejoignez le réseau Wi-Fi `ESPSomfyRTS` (mot de passe `espsomfy`), ouvrez `http://192.168.4.1` et choisissez votre réseau Wi-Fi.
 4. **Configurez-la** : sécurité, radio, puis vos volets. Toutes les mises à jour suivantes passent par le réseau.
 

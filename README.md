@@ -1,10 +1,10 @@
-[![GitHub Release](https://img.shields.io/github/release/Pulpyyyy/ESPSomfy-RTS.svg?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases) [![GitHub Activity](https://img.shields.io/github/last-commit/Pulpyyyy/ESPSomfy-RTS?style=for-the-badge)](https://github.com/Pulpyyyy/ESPSomfy-RTS/commits/main) [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange?style=for-the-badge&logo=platformio&logoColor=white)](https://platformio.org) [![License](https://img.shields.io/github/license/steigerbalett/ESPSomfy-RTS.svg?style=for-the-badge)](LICENSE) [![Project Maintenance](https://img.shields.io/badge/maintainer-Pulpyyyy-blue.svg?style=for-the-badge)](https://github.com/Pulpyyyy)
+[![GitHub Release](https://img.shields.io/github/v/release/steigerbalett/ESPSomfy-RTS?include_prereleases&style=for-the-badge)](https://github.com/steigerbalett/ESPSomfy-RTS/releases) [![GitHub Activity](https://img.shields.io/github/last-commit/steigerbalett/ESPSomfy-RTS?style=for-the-badge)](https://github.com/steigerbalett/ESPSomfy-RTS/commits/main) [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange?style=for-the-badge&logo=platformio&logoColor=white)](https://platformio.org) [![License](https://img.shields.io/github/license/steigerbalett/ESPSomfy-RTS.svg?style=for-the-badge)](LICENSE) [![Project Maintenance](https://img.shields.io/badge/maintainer-steigerbalett-blue.svg?style=for-the-badge)](https://github.com/steigerbalett)
 
 # ESPSomfy-RTS
 
 An ESP32 and a CC1101 radio module that control your **Somfy RTS** shades, blinds, awnings, curtains, gates and garage doors, from a web page, Home Assistant or MQTT. Your remotes keep working: the board hears them and keeps every position up to date.
 
-**[Documentation (wiki)](https://github.com/Pulpyyyy/ESPSomfy-RTS/wiki)** · **[Install from the browser](https://pulpyyyy.github.io/ESPSomfy-RTS/)** · **[Releases](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases)** · **[Version française](README_fr.md)** · [Report an issue](https://github.com/Pulpyyyy/ESPSomfy-RTS/issues)
+**[Documentation (wiki)](https://github.com/Pulpyyyy/ESPSomfy-RTS/wiki)** · **[Install from the browser](https://steigerbalett.github.io/ESPSomfy-RTS/)** · **[Releases](https://github.com/steigerbalett/ESPSomfy-RTS/releases)** · **[Version française](README_fr.md)** · [Report an issue](https://github.com/steigerbalett/ESPSomfy-RTS/issues)
 
 ![The ESPSomfy-RTS interface on a computer and on a phone](images/readme-home-en.png)
 
@@ -32,7 +32,7 @@ An ESP32 and a CC1101 radio module that control your **Somfy RTS** shades, blind
 ## Getting started
 
 1. **Hardware**: an ESP32 board (4 MB of flash at least) and a CC1101 433 MHz module. The radio pins are chosen in the interface, with presets for common boards. Wiring guides: see [Getting started](https://github.com/Pulpyyyy/ESPSomfy-RTS/wiki/Getting-started).
-2. **Flash it once over USB**, from the [flash page](https://pulpyyyy.github.io/ESPSomfy-RTS/) (Chrome or Edge), or with esptool and the `SomfyController.onboard.<board>.bin.zip` image of the [latest release](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases).
+2. **Flash it once over USB**, from the [flash page](https://steigerbalett.github.io/ESPSomfy-RTS/) (Chrome, Edge or Firefox), or with esptool and the `SomfyController.onboard.<board>.bin.zip` image of the [latest release](https://github.com/steigerbalett/ESPSomfy-RTS/releases).
 3. **Connect it**: join the `ESPSomfyRTS` Wi-Fi network (password `espsomfy`), open `http://192.168.4.1` and choose your Wi-Fi network.
 4. **Set it up**: security, radio, then your shades. Every later update goes over the network.
 

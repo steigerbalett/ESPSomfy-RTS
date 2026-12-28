@@ -55,8 +55,8 @@ flash. Every later update is a classic OTA again.
 > no longer fit. Follow this guide the same way (the step 1 backup is
 > then in **Device › Updates and backup › Backup**).
 
-**Easiest: from the browser** (Chrome or Edge): open the
-[flash page](https://pulpyyyy.github.io/ESPSomfy-RTS/), plug the device
+**Easiest: from the browser** (Chrome, Edge or Firefox): open the
+[flash page](https://steigerbalett.github.io/ESPSomfy-RTS/), plug the device
 in over USB, pick your board and click Install. Nothing to install on
 the computer.
 
@@ -65,7 +65,7 @@ the computer.
 1. Download `SomfyController.onboard.esp32.bin.zip` (or the variant
    matching your board: `esp32wrover`, `esp32c3`, `esp32s2`,
    `esp32s3_4mb`, `esp32s3_8mb`) from the
-   [releases page](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases)
+   [releases page](https://github.com/steigerbalett/ESPSomfy-RTS/releases)
    and unzip it. Every archive contains a file named
    `SomfyController.onboard.bin`.
 2. Connect the device over USB and flash the image at offset 0:

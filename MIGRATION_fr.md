@@ -60,8 +60,8 @@ suivantes redeviennent des OTA classiques.
 > façon (la sauvegarde de l'étape 1 se fait alors dans **Appareil ›
 > Mises à jour et sauvegarde › Sauvegarder**).
 
-**Le plus simple : depuis le navigateur** (Chrome ou Edge) : ouvrez la
-[page de flash](https://pulpyyyy.github.io/ESPSomfy-RTS/), branchez le
+**Le plus simple : depuis le navigateur** (Chrome, Edge ou Firefox) : ouvrez la
+[page de flash](https://steigerbalett.github.io/ESPSomfy-RTS/), branchez le
 boîtier en USB, choisissez votre carte et cliquez Installer. Rien à
 installer sur l'ordinateur.
 
@@ -70,7 +70,7 @@ installer sur l'ordinateur.
 1. Téléchargez `SomfyController.onboard.esp32.bin.zip` (ou la variante
    de votre carte : `esp32wrover`, `esp32c3`, `esp32s2`, `esp32s3_4mb`,
    `esp32s3_8mb`) depuis la
-   [page des releases](https://github.com/Pulpyyyy/ESPSomfy-RTS/releases)
+   [page des releases](https://github.com/steigerbalett/ESPSomfy-RTS/releases)
    et décompressez-le. Chaque archive contient un fichier nommé
    `SomfyController.onboard.bin`.
 2. Branchez le boîtier en USB et flashez l'image à l'offset 0 :
