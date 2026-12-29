@@ -19,6 +19,10 @@ on:
         required: true
         type: string
 
+# Only the jobs that upload to a release may write, see there.
+permissions:
+  contents: read
+
 # The tag to release, resolved once for every job. It is empty for a plain
 # branch push or a pull request, and that emptiness is what tells the steps
 # below to produce dev artifacts instead of release assets. Reading the tag
@@ -41,6 +45,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -73,6 +79,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create the GitHub release if it does not exist
         env:
@@ -109,6 +117,7 @@ jobs:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Set up Python
@@ -237,6 +246,7 @@ jobs:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.release_tag || github.ref }}
 
       # Récupération du LittleFS généré au Job 1

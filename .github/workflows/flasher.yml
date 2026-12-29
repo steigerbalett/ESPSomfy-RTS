@@ -9,15 +9,15 @@ name: Flasher page (GitHub Pages)
 # used to start together on `release: published`, and this one lost the race,
 # finding no assets to download because the build had not uploaded them yet.
 on:
-  workflow_run:
+  # Only code and releases of this repository are used, nothing from the run that
+  # triggered this one, and the condition below refuses runs of pull requests.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["ESPSomfy-RTS Build"]
     types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -30,18 +30,23 @@ jobs:
     # skipping here skips the whole workflow.
     # Republish after a successful build that was itself a release: either the
     # old manual path (a published GitHub release) or the new one (a pushed
-    # version tag, whose build run reports head_branch = the tag name).
+    # version tag, whose build run reports head_branch = the tag name). A pull
+    # request from a branch named v... must not count as a tag, hence the event.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        (github.event.workflow_run.event == 'release' ||
-        startsWith(github.event.workflow_run.head_branch, 'v')))
+        (github.event.workflow_run.event == 'push' &&
+         startsWith(github.event.workflow_run.head_branch, 'v'))))
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Fetch latest release onboard images
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -55,7 +60,7 @@ jobs:
             exit 1
           fi
           echo "Release: $tag"
-          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
             --pattern 'SomfyController.onboard.*.zip' --dir site/bin
           cd site/bin
@@ -71,6 +76,8 @@ jobs:
           ls -la
 
       - name: Generate manifests
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           python3 - <<'EOF'
           import json, os, glob
@@ -115,6 +122,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
