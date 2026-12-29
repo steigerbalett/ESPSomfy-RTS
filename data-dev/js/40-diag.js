@@ -754,7 +754,7 @@ class Firmware {
                 if (ghTitle) ghTitle.innerHTML = tr(isBlocked ? 'FW_UPDATE_REQUIRED_USB' : 'FW_UPDATE_AVAILABLE');
                 if (ghDesc) ghDesc.innerHTML = (isBlocked
                     ? tr('FW_UPDATE_USB_DESC')
-                    : tr('FW_UPDATE_ACTION_DESC2')).replace('%1', rel.latest.name);
+                    : tr('FW_UPDATE_ACTION_DESC2')).replace('%1', esc(rel.latest.name));
             }
         }
         else if (rel.status === 4 && rel.error !== 0) {
@@ -1246,7 +1246,7 @@ class Firmware {
 
         div.querySelector('#divInstText').innerHTML = `
         ${overlayHeader('MANUAL_UPDATE_TITLE', isApp ? 'UPDATE_LITTLEFS_DESC' : 'UPDATE_FIRMWARE_DESC', 'svg-update')}
-        <div class="uniRow"><span class="uniLabel">${tr('FIRMWARE_INSTALLED')}</span><span class="labelgrey">${currentVer}</span></div>
+        <div class="uniRow"><span class="uniLabel">${tr('FIRMWARE_INSTALLED')}</span><span class="labelgrey">${esc(currentVer)}</span></div>
         ${isApp ? `<div class="uniRow">
         <div class="uniText"><span class="uniLabel">${esc(trf('FS_FROM_GITHUB', fwVer))}</span><span class="uniStatus">${tr('FS_FROM_GITHUB_DESC')}</span></div>
         <div id="btnFsFromGithub" class="gitBackup" ${a11yBtn(trf('FS_FROM_GITHUB', fwVer))}><svg><use href="#svg-github"></use></svg></div>

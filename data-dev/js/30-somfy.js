@@ -352,13 +352,13 @@ class Somfy {
             spanBestFreq.innerHTML = scan.RSSI !== -100 ? numLoc(scan.frequency, 3) : '----';
         }
         if (spanBestRSSI) {
-            spanBestRSSI.innerHTML = scan.RSSI !== -100 ? scan.RSSI : '----';
+            spanBestRSSI.innerHTML = scan.RSSI !== -100 ? esc(scan.RSSI) : '----';
         }
         if (spanTestFreq) {
             spanTestFreq.innerHTML = numLoc(scan.testFreq, 3);
         }
         if (spanTestRSSI) {
-            spanTestRSSI.innerHTML = scan.testRSSI !== -100 ? scan.testRSSI : '----';
+            spanTestRSSI.innerHTML = scan.testRSSI !== -100 ? esc(scan.testRSSI) : '----';
 
             if (this.rssiGraph) {
                 this.rssiGraph.update(scan.testRSSI);

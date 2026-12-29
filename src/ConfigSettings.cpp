@@ -358,7 +358,9 @@ bool ConfigSettings::setPosPresets(const char *val) {
   size_t len = 0;
   for(int v = 0; v <= 100; v++) {
     if(!seen[v]) continue;
-    len += snprintf(out + len, sizeof(out) - len, len ? ",%d" : "%d", v);
+    const int n = snprintf(out + len, sizeof(out) - len, len ? ",%d" : "%d", v);
+    if(n < 0 || (size_t)n >= sizeof(out) - len) return false;
+    len += n;
   }
   strlcpy(this->posPresets, out, sizeof(this->posPresets));
   return true;

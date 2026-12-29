@@ -1275,7 +1275,7 @@ class Wifi {
         // The SSID is attacker-controlled (any nearby AP can broadcast one) and lands in
         // innerHTML, so it must go through the central escaper like every other network string.
         if (elSSID) elSSID.innerHTML = !ssid || ssid === '' ? '-------------' : esc(ssid);
-        if (elChan) elChan.innerHTML = isNaN(strength.channel) || strength.channel < 0 ? '--' : strength.channel;
+        if (elChan) elChan.innerHTML = isNaN(strength.channel) || strength.channel < 0 ? '--' : esc(strength.channel);
         if (elStrength) elStrength.innerHTML = isNaN(sVal) || sVal <= -100 ? '----' : sVal;
 
         _conn.rssi = (isNaN(sVal) || sVal >= 0 || sVal <= -100) ? null : sVal;
@@ -1302,7 +1302,7 @@ class Wifi {
 
         spanStatus.textContent = tr(ethernet.connected ? 'NAV_CONNECTED' : 'NAV_DISCONNECTED');
         spanStatus.style.color = ethernet.connected ? 'var(--ok-dot)' : '';
-        spanSpeed.innerHTML = !ethernet.connected ? '--------' : `${ethernet.speed} Mbps ${ethernet.fullduplex ? 'Full-duplex' : 'Half-duplex'}`;
+        spanSpeed.innerHTML = !ethernet.connected ? '--------' : `${esc(ethernet.speed)} Mbps ${ethernet.fullduplex ? 'Full-duplex' : 'Half-duplex'}`;
     }
 }
 var wifi = new Wifi();

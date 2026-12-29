@@ -159,7 +159,7 @@ bool ConfigFile::readString(char *buff, size_t len) {
   // without its terminator for _rtrim(), atoi() and every caller downstream.
   // Keep consuming up to len bytes from the file so the stream stays aligned,
   // but never write the last byte of the destination buffer.
-  for(uint16_t j = 0; j < len; j++) {
+  for(size_t j = 0; j < len; j++) {
     uint8_t val;
     if(this->file.read(&val, 1) != 1) return false;
     switch(val) {
@@ -212,7 +212,7 @@ bool ConfigFile::endRecord() {
 bool ConfigFile::skipValue(size_t len) {
   if(!this->file) return false;
   uint8_t quotes = 0;
-  uint8_t j = 0;
+  size_t j = 0;
   while(j < len) {
     uint8_t val;
     j++;
@@ -240,7 +240,7 @@ bool ConfigFile::readVarString(char *buff, size_t len) {
   // Same hardening as readString(): a quoted value from a forged file that never
   // closes its quotes would otherwise fill the whole buffer and drop the
   // terminator.  Bytes past the destination capacity are consumed and discarded.
-  for(uint16_t j = 0; j < len; j++) {
+  for(size_t j = 0; j < len; j++) {
     uint8_t val;
     if(this->file.read(&val, 1) != 1) return false;
     switch(val) {
